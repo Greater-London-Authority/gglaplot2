@@ -42,7 +42,11 @@ The legend the stepped scales draw by default: a swatch for every bin,
 labelled with the bin's range, \verb{-6\% to -4\%}, highest bin at the top.
 The ends are always labelled, since the first and last bins run to the
 limits; where the scale's \code{limits} leave values outside them, the end bin
-those values take reads \verb{Below -4\%} or \verb{Above 4\%}. The labels come from
+those values take reads \verb{Below -4\%} or \verb{Above 4\%}. A scale of one bin
+reads the same way, \verb{Below 4\%} or \verb{Above -4\%}, and \verb{Below -4\% to above 4\%} when it takes them at both ends. A scale whose \code{oob} does not bring
+such values inside the limits draws them as missing, and its end bins
+keep their ranges. Limits with no width, as when every value is the
+same, are one swatch labelled with the value. The labels come from
 the scale's \code{labels} function, so \code{labels = label_gla_percent(scale = 1)}
 on the scale puts the sign on both ends of each range. A house label
 function (\code{\link[=label_gla_percent]{label_gla_percent()}} and the rest) set to whole numbers gains

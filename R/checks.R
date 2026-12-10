@@ -27,7 +27,7 @@
 #'
 #' @param colours Hex colours, in palette order.
 #' @param theme `"light"` or `"dark"`, which sets the lightness band and the
-#'   default surface.
+#'   default surface. Defaults to the mode set by [gla_mode()].
 #' @param surface The surface the colours sit on. Defaults to the mode's
 #'   `chart-surface` token.
 #' @param pairs `"adjacent"` compares neighbours, as for bars, lines and
@@ -45,9 +45,9 @@ NULL
 
 #' @rdname gla_check_palette
 #' @export
-gla_check_palette <- function(colours, theme = c("light", "dark"), surface = NULL,
+gla_check_palette <- function(colours, theme = gla_mode(), surface = NULL,
                               pairs = c("adjacent", "all")) {
-  theme <- match.arg(theme)
+  theme <- match_mode(theme)
   pairs <- match.arg(pairs)
   colours <- check_hex(colours)
   surface <- check_hex(surface %||% unname(gla_token("chart-surface", theme)))
@@ -123,8 +123,8 @@ gla_check_palette <- function(colours, theme = c("light", "dark"), surface = NUL
 
 #' @rdname gla_check_palette
 #' @export
-gla_check_ramp <- function(colours, theme = c("light", "dark"), surface = NULL) {
-  theme <- match.arg(theme)
+gla_check_ramp <- function(colours, theme = gla_mode(), surface = NULL) {
+  theme <- match_mode(theme)
   colours <- check_hex(colours)
   surface <- check_hex(surface %||% unname(gla_token("chart-surface", theme)))
   l <- vapply(colours, function(x) oklch(x)[1], 0)

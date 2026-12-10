@@ -7,7 +7,16 @@
 #' anything else takes the categorical palette in order (see
 #' [gla_series_colours()]). `"categorical"` is the palette in order with no
 #' reading of names. `"sex"` maps women and men by level name so the colours
-#' never swap. `"change"` maps `up` and `down`.
+#' never swap, and `"change"` a rise and a fall. Both read a name whatever
+#' its case and the space around it. `"sex"` reads `Women`, `Woman`,
+#' `Female`, `Females`, `Girls`, `Girl` and `F` as women, and `Men`, `Man`,
+#' `Male`, `Males`, `Boys`, `Boy` and `M` as men. `"change"` reads `Up`,
+#' `Rise`, `Rises`, `Rising`, `Rose`, `Increase`, `Increases`,
+#' `Increasing`, `Increased` and `Higher` as up, and `Down`, `Fall`,
+#' `Falls`, `Falling`, `Fell`, `Decrease`, `Decreases`, `Decreasing`,
+#' `Decreased` and `Lower` as down. Any other level, `Persons`, `All`,
+#' `Total` or `No change`, is the rest of the chart: it is drawn in the
+#' `data-context` grey and has its key in the legend.
 #'
 #' Continuous scales, `scale_colour_gla_c()` and `scale_fill_gla_c()`, use
 #' the sequential or diverging ramp. The diverging one puts its neutral grey
@@ -24,9 +33,14 @@
 #' one step below the midpoint is as deep a red as one step above is a
 #' blue, and a side with fewer bins stops at a lighter colour rather than
 #' stretching to the darkest. A bin that holds the midpoint takes the
-#' neutral. Breaks, labels and limits are ggplot2's; where one area is far
-#' from the rest, set `limits` and the values beyond take the end step,
-#' which a note on the chart should say. `steps` fixes how many bins each
+#' neutral. A value on a break falls in the bin that ends at it, so an area
+#' at exactly the midpoint is drawn with the falls; `right = FALSE` puts it
+#' in the bin that starts there. Breaks, labels and limits are ggplot2's;
+#' where one area is far from the rest, set `limits` and the values beyond
+#' take the end step, which a note on the chart should say; a break
+#' beyond the limits is left out, and limits with no width (every value
+#' the same) are one bin, on a diverging scale in the colour of its side
+#' of the midpoint. `steps` fixes how many bins each
 #' side has: `steps = 3` is three below and three above, `steps = c(2, 4)`
 #' two below and four above. Each side then takes its own step width,
 #' rounded up to 1, 2, 2.5, 3, 4 or 5 times a power of ten, so a small rise
@@ -105,6 +119,41 @@ ScaleDiscreteGla <- ggplot2::ggproto(
   }
 )
 
+# a discrete scale whose colours belong to level names, women and men or up
+# and down, read whatever their case and the space around them. A level the
+# palette does not read, "Persons" or "No change", is the rest of the chart
+# and takes the context grey, with its key in the legend like any level.
+ScaleDiscreteGlaNamed <- ggplot2::ggproto(
+  "ScaleDiscreteGlaNamed", ggplot2::ScaleDiscrete,
+  named = NULL,
+  other = NA_character_,
+  map = function(self, x, limits = self$get_limits()) {
+    limits <- as.character(limits[!is.na(limits)])
+    plain <- function(v) tolower(gsub("\\s+", " ", trimws(v)))
+    cols <- unname(self$named)[match(plain(limits), names(self$named))]
+    cols[is.na(cols)] <- self$other
+    cols <- cols[match(as.character(x), limits)]
+    ifelse(is.na(cols), self$na.value, cols)
+  }
+)
+
+# the level names the sex and change palettes read, in lower case, under
+# the palette name whose colour each takes
+named_levels <- function(type) {
+  switch(type,
+    sex = list(
+      Women = c("women", "woman", "female", "females", "girls", "girl", "f"),
+      Men = c("men", "man", "male", "males", "boys", "boy", "m")
+    ),
+    change = list(
+      up = c("up", "rise", "rises", "rising", "rose", "increase", "increases", "increasing",
+             "increased", "higher"),
+      down = c("down", "fall", "falls", "falling", "fell", "decrease", "decreases", "decreasing",
+               "decreased", "lower")
+    )
+  )
+}
+
 .gla_discrete <- function(aesthetic, type, theme, ...) {
   args <- list(...)
   args$na.value <- args$na.value %||% unname(gla_token("data-empty", theme))
@@ -125,10 +174,15 @@ ScaleDiscreteGla <- ggplot2::ggproto(
       unname(pal[seq_len(n)])
     }, !!!args))
   }
-  # ggplot2 matches a named vector of values to levels by name, which is
-  # what the sex and change palettes want
-  rlang::exec(ggplot2::scale_discrete_manual, aesthetic, values = gla_pal(type, theme = theme),
-              !!!args)
+  pal <- gla_pal(type, theme = theme)
+  sc <- rlang::exec(ggplot2::discrete_scale, aesthetic,
+                    palette = function(n) unname(pal[seq_len(n)]),
+                    super = ScaleDiscreteGlaNamed, !!!args)
+  reads <- named_levels(type)
+  sc$named <- stats::setNames(rep(unname(pal[names(reads)]), lengths(reads)),
+                              unlist(reads, use.names = FALSE))
+  sc$other <- unname(gla_token("data-context", theme))
+  sc
 }
 
 #' @rdname scale_gla
@@ -232,9 +286,20 @@ ScaleBinnedGlaSequential <- ggplot2::ggproto(
   # trained on nothing but missing values the limits are infinite, so the
   # rescaled edges would be NaN and cut() refuses them from R 4.6.1
   map = function(self, x, limits = self$get_limits()) {
-    if (!self$after.stat && !all(is.finite(limits))) return(rep(self$na.value, length(x)))
-    parent <- ggplot2::ggproto_parent(ggplot2::ScaleBinned, self)
-    if (missing(limits)) parent$map(x) else parent$map(x, limits)
+    if (self$after.stat) return(x)
+    if (!all(is.finite(limits))) return(rep(self$na.value, length(x)))
+    breaks <- self$get_breaks(limits)
+    if (missing(limits)) limits <- self$get_limits()
+    edges <- bin_edges(limits, breaks)
+    cuts <- self$rescale(edges, limits)
+    pal <- self$palette.cache
+    if (is.null(pal)) {
+      # limits with no width hold one bin
+      pal <- self$palette(if (length(cuts) > 1) cuts[-1] - diff(cuts) / 2 else 0.5)
+      self$palette.cache <- pal
+    }
+    scaled <- pal[bin_index(self, x, limits, cuts)]
+    ifelse(!is.na(scaled), scaled, self$na.value)
   }
 )
 
@@ -306,19 +371,15 @@ ScaleBinnedGlaDiverging <- ggplot2::ggproto(
     breaks <- self$get_breaks(limits)
     if (missing(limits)) limits <- self$get_limits()
     if (!all(is.finite(limits))) return(rep(self$na.value, length(x)))
-    edges <- sort(unique(c(limits[1], breaks, limits[2])))
-    x <- self$rescale(self$oob(x, range = limits), limits)
-    cuts <- self$rescale(edges, limits)
-    x_binned <- if (length(cuts) > 1) {
-      cut(x, cuts, labels = FALSE, include.lowest = TRUE, right = self$right)
-    } else {
-      rep(1L, length(x))
-    }
+    edges <- bin_edges(limits, breaks)
+    x_binned <- bin_index(self, x, limits, self$rescale(edges, limits))
     pal <- self$palette.cache
     if (is.null(pal)) {
       # each bin's ends in the data's units, the lower first, which a
       # reversing transformation swaps
       ends <- self$get_transformation()$inverse(edges)
+      # limits with no width hold one bin
+      if (length(ends) == 1) ends <- rep(ends, 2)
       a <- ends[-length(ends)]
       b <- ends[-1]
       pal <- diverging_bin_colours(pmin(a, b), pmax(a, b), self$midpoint, self$theme_mode)
@@ -328,6 +389,32 @@ ScaleBinnedGlaDiverging <- ggplot2::ggproto(
     ifelse(!is.na(scaled), scaled, self$na.value)
   }
 )
+
+# the edges of the bins a stepped scale draws, lowest first: its limits and
+# the breaks between them. A break beyond the limits bounds no bin a value
+# is drawn in. Kept as an edge it would take a step of the ramp, and with
+# it the values squished onto the limit beside it, which the legend has no
+# key for. Limits with no width, or a floating-point hair of it that
+# rescaling reads as none, are one edge: the one value the scale holds.
+bin_edges <- function(limits, breaks) {
+  if (scales::zero_range(as.numeric(limits))) return(limits[1])
+  breaks <- breaks[is.finite(breaks) & breaks > min(limits) & breaks < max(limits)]
+  sort(unique(c(limits[1], breaks, limits[2])))
+}
+
+# the bin each value falls in, counted from the low end, given the rescaled
+# edges; values beyond the limits go where the scale's `oob` sends them.
+# Limits with no width are one bin, which holds the values on them.
+bin_index <- function(scale, x, limits, cuts) {
+  x <- scale$oob(x, range = limits)
+  if (length(cuts) < 2) {
+    on <- abs(x - limits[1]) <= abs(diff(limits)) + 1000 * .Machine$double.eps * abs(limits[1])
+    bin <- rep(NA_integer_, length(x))
+    bin[!is.na(x) & on] <- 1L
+    return(bin)
+  }
+  cut(scale$rescale(x, limits), cuts, labels = FALSE, include.lowest = TRUE, right = scale$right)
+}
 
 # the breaks a classed scale draws, worked out once from the values it was
 # trained on and then held as fixed breaks; the limits widen to the breaks'
@@ -394,6 +481,10 @@ diverging_bin_colours <- function(lo, hi, midpoint, theme) {
   tol <- 1e-8 * max(abs(c(lo, hi)), 1)
   down <- hi <= midpoint + tol
   up <- lo >= midpoint - tol
+  # a bin with no width, on the midpoint itself, is on neither side
+  on <- lo == hi & down & up
+  down <- down & !on
+  up <- up & !on
   steps <- diverging_steps(c(sum(down), sum(up)), theme)
   out <- rep(unname(gla_token("data-neutral-0", theme)), length(lo))
   out[down] <- steps[rank(lo[down], ties.method = "first")]

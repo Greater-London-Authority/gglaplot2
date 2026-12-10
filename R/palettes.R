@@ -86,7 +86,7 @@ gla_pal <- function(type = c("categorical", "sequential", "diverging", "sex", "c
 
   if (is.null(n)) return(pal)
   if (type == "sequential") {
-    return(grDevices::colorRampPalette(pal)(n))
+    return(tolower(grDevices::colorRampPalette(pal)(n)))
   }
   if (n > length(pal)) {
     stop(sprintf("The %s palette has %d colours; %d were asked for. Fold the categories",
@@ -155,6 +155,18 @@ gla_max_series <- function() 3L
 #' Otherwise the categorical palette in order, with London moved to the
 #' front if it is there. More levels than the palette holds is an error.
 #'
+#' The names are read by their words, whatever their case. A name about
+#' London or its people is London in a pair: `Greater London`, `London
+#' average`, `London's economy`, `Londoners`. A comparator that names
+#' London only to leave it out is not: `England excluding London`, `Outside
+#' London`, `Not in London`, `Non-Londoners`. The words read as leaving it
+#' out, where they come before London, are `outside`, `ex`, `excluding`
+#' (or `exc`, `excl`, `except`), `without`, `minus`, `less`, `not`, `non`
+#' and `other than`, with `of`, `in`, `from`, `the` or `Greater` between.
+#' Another word that holds the letters, `Londonderry`, is not London; any
+#' name that holds the word is, `City of London` and `London boroughs`
+#' among them.
+#'
 #' [scale_colour_gla()] with `type = "auto"` applies this to a plot.
 #'
 #' @param levels The series names, in the order the scale shows them.
@@ -170,7 +182,8 @@ gla_series_colours <- function(levels, theme = gla_mode()) {
   lv <- as.character(levels)
   lv <- lv[!is.na(lv)]
   t <- function(x) unname(gla_token(x, theme))
-  has <- function(pattern) grepl(pattern, lv, ignore.case = TRUE)
+  # a name is read by its words, so "Dinner" is not Inner
+  has <- function(word) grepl(paste0("\\b", word, "\\b"), lv, ignore.case = TRUE, perl = TRUE)
   pair <- function(first, second, colour_first, colour_second) {
     a <- has(first)
     b <- has(second)
@@ -181,7 +194,12 @@ gla_series_colours <- function(levels, theme = gla_mode()) {
   }
 
   if (length(lv) == 2) {
-    london <- has("London")
+    # London and its people are London; a comparator can name either only
+    # to leave them out
+    name <- "London(ers?)?"
+    left_out <- has(paste0("(outside|ex|exc\\w*|without|minus|less|not|non|other\\W+than)\\W+",
+                           "((of|in|from|the|greater)\\W+){0,3}", name))
+    london <- has(name) & !left_out
     if (sum(london) == 1) {
       return(stats::setNames(ifelse(london, t("data-primary"), t("data-context")), lv))
     }
@@ -195,6 +213,7 @@ gla_series_colours <- function(levels, theme = gla_mode()) {
     stop(sprintf("The categorical palette has %d colours; the data has %d levels. %s",
                  length(pal), length(lv), "Fold the categories"), call. = FALSE)
   }
-  order <- c(which(lv == "London"), which(lv != "London"))
+  london <- tolower(trimws(lv)) == "london"
+  order <- c(which(london), which(!london))
   stats::setNames(unname(pal[seq_along(lv)])[order(order)], lv)
 }

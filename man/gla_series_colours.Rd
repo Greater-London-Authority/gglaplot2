@@ -24,6 +24,16 @@ Otherwise the categorical palette in order, with London moved to the
 front if it is there. More levels than the palette holds is an error.
 }
 \details{
+The names are read by their words, whatever their case. A name about
+London or its people is London in a pair: \verb{Greater London}, \verb{London average}, \verb{London's economy}, \code{Londoners}. A comparator that names
+London only to leave it out is not: \verb{England excluding London}, \verb{Outside London}, \verb{Not in London}, \code{Non-Londoners}. The words read as leaving it
+out, where they come before London, are \code{outside}, \code{ex}, \code{excluding}
+(or \code{exc}, \code{excl}, \code{except}), \code{without}, \code{minus}, \code{less}, \code{not}, \code{non}
+and \verb{other than}, with \code{of}, \verb{in}, \code{from}, \code{the} or \code{Greater} between.
+Another word that holds the letters, \code{Londonderry}, is not London; any
+name that holds the word is, \verb{City of London} and \verb{London boroughs}
+among them.
+
 \code{\link[=scale_colour_gla]{scale_colour_gla()}} with \code{type = "auto"} applies this to a plot.
 }
 \examples{

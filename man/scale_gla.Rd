@@ -113,7 +113,16 @@ International and Inner against Outer are primary against secondary, and
 anything else takes the categorical palette in order (see
 \code{\link[=gla_series_colours]{gla_series_colours()}}). \code{"categorical"} is the palette in order with no
 reading of names. \code{"sex"} maps women and men by level name so the colours
-never swap. \code{"change"} maps \code{up} and \code{down}.
+never swap, and \code{"change"} a rise and a fall. Both read a name whatever
+its case and the space around it. \code{"sex"} reads \code{Women}, \code{Woman},
+\code{Female}, \code{Females}, \code{Girls}, \code{Girl} and \code{F} as women, and \code{Men}, \code{Man},
+\code{Male}, \code{Males}, \code{Boys}, \code{Boy} and \code{M} as men. \code{"change"} reads \code{Up},
+\code{Rise}, \code{Rises}, \code{Rising}, \code{Rose}, \code{Increase}, \code{Increases},
+\code{Increasing}, \code{Increased} and \code{Higher} as up, and \code{Down}, \code{Fall},
+\code{Falls}, \code{Falling}, \code{Fell}, \code{Decrease}, \code{Decreases}, \code{Decreasing},
+\code{Decreased} and \code{Lower} as down. Any other level, \code{Persons}, \code{All},
+\code{Total} or \verb{No change}, is the rest of the chart: it is drawn in the
+\code{data-context} grey and has its key in the legend.
 }
 \details{
 Continuous scales, \code{scale_colour_gla_c()} and \code{scale_fill_gla_c()}, use
@@ -131,9 +140,14 @@ break, and colours each side from a ramp of the longer side's length:
 one step below the midpoint is as deep a red as one step above is a
 blue, and a side with fewer bins stops at a lighter colour rather than
 stretching to the darkest. A bin that holds the midpoint takes the
-neutral. Breaks, labels and limits are ggplot2's; where one area is far
-from the rest, set \code{limits} and the values beyond take the end step,
-which a note on the chart should say. \code{steps} fixes how many bins each
+neutral. A value on a break falls in the bin that ends at it, so an area
+at exactly the midpoint is drawn with the falls; \code{right = FALSE} puts it
+in the bin that starts there. Breaks, labels and limits are ggplot2's;
+where one area is far from the rest, set \code{limits} and the values beyond
+take the end step, which a note on the chart should say; a break
+beyond the limits is left out, and limits with no width (every value
+the same) are one bin, on a diverging scale in the colour of its side
+of the midpoint. \code{steps} fixes how many bins each
 side has: \code{steps = 3} is three below and three above, \code{steps = c(2, 4)}
 two below and four above. Each side then takes its own step width,
 rounded up to 1, 2, 2.5, 3, 4 or 5 times a power of ten, so a small rise
