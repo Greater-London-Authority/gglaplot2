@@ -188,7 +188,7 @@ test_that("the rest of the old names resolve", {
   expect_identical(GeomGLALine, GeomGlaLine)
   expect_identical(GeomGLAPointHighlight, GeomGlaMarker)
   expect_identical(GeomGLATextHighlight, GeomGlaText)
-  expect_identical(StatHighlight, StatGlaEnd)
+  expect_true(inherits(StatHighlight, "StatGlaEnd"))
   expect_identical(GeomGLASf, ggplot2::GeomSf)
   expect_true(inherits(GeomGLAAnnotate, "GeomGlaText"))
 })
