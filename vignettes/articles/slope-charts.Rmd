@@ -31,7 +31,8 @@ ggplot(ends, aes(year, average, colour = series)) +
   gla_labs(title = "Every variable fell between 2015 and 2024", subtitle = "Yearly average value (GBP)",
            source = "LDN Viz Tools demo data", x = NULL) +
   theme_gla(gridlines = "none", legend = "none") +
-  theme(axis.text.y = element_blank(), axis.line = element_blank())
+  theme(axis.text.y = element_blank(), axis.line.x = element_blank(),
+        axis.line.y = element_blank())
 ```
 
 ## Interactive

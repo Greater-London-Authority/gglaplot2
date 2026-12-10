@@ -61,7 +61,8 @@
 #' @return The breaks, in order, with attributes: `limits`, the ends of
 #'   the scale; `digits`, the precision the breaks were rounded to (two is
 #'   hundredths, minus one is tens); `counts`, how many values fall in each
-#'   bin.
+#'   bin. Values that are all the same are one bin under every method: no
+#'   breaks, and limits that are the value itself.
 #' @examples
 #' falls <- c(-5.3, -2, -1.9, -1.7, -1.5, -1.3, -1.1, -0.9, -0.8, -0.5, 0.2, 0.4)
 #' gla_class_breaks(falls, "jenks", n = c(4, 1), midpoint = 0)
@@ -105,7 +106,10 @@ gla_class_breaks <- function(x, method = c("jenks", "quantile", "boxplot", "sd",
     span <- range(c(v, midpoint))
   }
   digits <- fit$digits
-  if (is.null(limits)) {
+  if (is.null(limits) && scales::zero_range(span)) {
+    # one value has no spread to round out to: the scale is the value
+    limits <- rep(span[1], 2)
+  } else if (is.null(limits)) {
     # out to the precision, leaving an end already on it where it is
     limits <- c(floor(span[1] * 10^digits + 1e-9) / 10^digits,
                 ceiling(span[2] * 10^digits - 1e-9) / 10^digits)
@@ -114,7 +118,12 @@ gla_class_breaks <- function(x, method = c("jenks", "quantile", "boxplot", "sd",
     }
   }
   breaks <- breaks[breaks > limits[1] & breaks < limits[2]]
-  counts <- as.integer(table(cut(x, c(limits[1], breaks, limits[2]), include.lowest = TRUE)))
+  # limits with no width are one class, and cut() takes no such edges
+  counts <- if (scales::zero_range(limits)) {
+    length(x)
+  } else {
+    as.integer(table(cut(x, c(limits[1], breaks, limits[2]), include.lowest = TRUE)))
+  }
   structure(breaks, limits = limits, digits = as.integer(digits), counts = counts)
 }
 
@@ -132,9 +141,11 @@ class_gaps <- function(v, method, n) {
     headtails = threshold_ends(v, headtails_thresholds(v, n)),
     geometric = threshold_ends(v, v[1] * (v[length(v)] / v[1])^(seq_len(n - 1) / n))
   )
-  # a class never splits equal values, and the gap has to have width
+  # a class never splits equal values, and the gap has to have width: more
+  # than the hair two sums of the same numbers can differ by
   ends <- unique(ends[ends >= 1 & ends < length(v)])
-  ends <- ends[v[ends] < v[ends + 1]]
+  hair <- 1000 * .Machine$double.eps * pmin(abs(v[ends]), abs(v[ends + 1]))
+  ends <- ends[v[ends + 1] - v[ends] > hair]
   lapply(ends, function(i) c(v[i], v[i + 1]))
 }
 

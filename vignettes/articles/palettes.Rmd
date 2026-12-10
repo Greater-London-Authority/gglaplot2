@@ -98,10 +98,13 @@ ggplot(gla_boroughs) +
 
 ## Sex and change
 
-`"sex"` maps women and men by level name, under both spellings a source
-might use, so the colours never swap when the levels reorder. `"change"`
-maps `up` and `down`: a value rising is coloured by the token, not by its
-arithmetic sign.
+`"sex"` maps women and men by level name, under the names a source might
+use (Women, Female, Females, Men, Male, Males and so on, in any case), so
+the colours never swap when the levels reorder. `"change"` maps rises and
+falls the same way (`up`, `Increase`, `down`, `Decrease` and their like): a
+value rising is coloured by the token, not by its arithmetic sign. A level
+neither reads, such as Persons or No change, is drawn in the context grey
+with its key in the legend.
 
 ```{r}
 gla_pal("sex")

@@ -366,7 +366,7 @@ test_that("the stepped scales class their bins by a method", {
 })
 
 test_that("na.value reaches every scale, and breaks = NULL leaves no guide", {
-  d <- data.frame(x = 1:3, y = 1, v = c(1, NA, 3), g = c("a", NA, "b"))
+  d <- data.frame(x = 1:3, y = 1, v = c(1, NA, 3), g = c("Women", NA, "Men"))
   red <- "#ff0000"
   for (sc in list(scale_fill_gla_b(na.value = red), scale_fill_gla_b("diverging", na.value = red),
                   scale_fill_gla_c(na.value = red))) {

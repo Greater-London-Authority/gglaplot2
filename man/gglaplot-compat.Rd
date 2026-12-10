@@ -137,10 +137,12 @@ ggplot, and \code{left_align_labs()}, its input.
 \description{
 The layers and helpers of gglaplot, kept so an old script runs here.
 Each is the new function under the old name with the old arguments
-translated, and each says so once a session. New code should use the
-gglaplot2 names, which the Migrating from gglaplot article lists side by
-side. The old names stay for the whole 0.x series: the last 0.x release
-warns on every call and 1.0 removes them.
+translated, and each function says so once a session; \code{mm_to_pt}, the
+ggproto objects and the plotly helpers (\code{\link[=ggla_plotly_settings]{ggla_plotly_settings()}} and the
+three it applies) say nothing. New code should use the gglaplot2 names,
+which the Migrating from gglaplot article lists side by side. The old
+names stay for the whole 0.x series: the last 0.x release warns on every
+call and 1.0 removes them.
 }
 \section{What each one is now}{
 
@@ -158,13 +160,19 @@ with \code{geom = GeomGLATextHighlight} it is \code{\link[=geom_gla_endlabel]{ge
 \item \code{show_gla_pals()} is \code{\link[=gla_show_pal]{gla_show_pal()}}.
 \item \code{left_align_labs()} does nothing: \code{\link[=theme_gla]{theme_gla()}} aligns the titles.
 \item \code{mm_to_pt} is the width of one CSS pixel in millimetres, the unit the
-design system specifies strokes in.
+design system specifies strokes in. It is 0.264, where gglaplot's was
+0.469, so a width written as a multiple of it is 56\% of what it was.
 \item \code{GeomGLALine}, \code{GeomGLAPointHighlight}, \code{GeomGLATextHighlight},
-\code{GeomGLAAnnotate}, \code{GeomGLASf} and \code{StatHighlight} are the new ggproto
-objects under the old names.
+\code{GeomGLAAnnotate} and \code{GeomGLASf} are the new ggproto objects under the
+old names. \code{StatHighlight} is \link{StatGlaEnd}, taking \code{filter_type},
+\code{x_filt} and \code{y_filt} as it did.
 }
 
 \code{theme_gla()} and \code{gla_pal()} take their old arguments directly; see
-their pages.
+their pages. A new argument given beside an old one is kept, so
+\code{theme_gla(legend = FALSE, gridlines = "x")} has gridlines on x. In
+\code{gla_pal()} the type given beside an old argument picks gglaplot's
+palette of that kind, \code{"sequential"} being its \code{"quantitative"}, and the
+old arguments may be given by position in gglaplot's order.
 }
 

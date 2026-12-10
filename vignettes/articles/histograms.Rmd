@@ -23,7 +23,7 @@ count axis is named, since it is not the measure in the subtitle.
 
 ```{r one}
 ggplot(vals, aes(x)) +
-  geom_gla_bar(stat = "bin", bins = 30, width = NULL) +
+  geom_gla_bar(stat = "bin", bins = 30) +
   gla_zero_line() +
   scale_x_continuous(labels = label_gla_percent()) +
   scale_y_continuous(breaks = gla_breaks(), expand = expansion(mult = c(0, 0.05))) +
@@ -36,7 +36,7 @@ ggplot(vals, aes(x)) +
 
 ```{r two, fig.height = 5}
 ggplot(vals, aes(x, fill = group)) +
-  geom_gla_bar(stat = "bin", bins = 30, width = NULL) +
+  geom_gla_bar(stat = "bin", bins = 30) +
   gla_zero_line() +
   facet_wrap(vars(group), ncol = 1) +
   scale_fill_gla() +
