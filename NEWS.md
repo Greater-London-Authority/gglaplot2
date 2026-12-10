@@ -1,3 +1,152 @@
+# gglaplot2 0.4.0.9000
+
+## New
+
+* `gla_breaks(accuracy = )` keeps an axis's breaks to multiples of the
+  smallest step its labels tell apart, so a count axis from 0 to 2 reads
+  0, 1, 2.
+
+* `gla_labs(base = )` and `gla_caption(base = )` add a `Base:` line to the
+  footer, in the saved chart and in `gla_plotly()`.
+
+* `gla_save()` draws in Inter a chart whose theme was built with no device
+  open, patchworks included. A `base_family` given to the theme and
+  `options(gglaplot2.font = "sans")` are left as they are.
+
+* `label_gla_pounds(prefix = )` takes another currency.
+
+* Tokens refreshed to `@ldn-viz/themes` 10.1.0. No token moved.
+
+## Marks and layout
+
+* `geom_gla_col()` and `geom_gla_bar()` size a bar by the smallest step
+  between the bars on numbers, dates and times, where a bar on a date axis
+  drew as a hairline. A category axis is unchanged.
+
+* `position_gla_dodge(width = )` sets the share of the slot a group fills
+  under `geom_gla_col()` and `geom_gla_bar()`.
+
+* `geom_gla_line(lineend = )`, `geom_gla_area(outline.type = )` and
+  `geom_gla_treemap(colour = )` take the value given.
+
+* `geom_gla_endlabel()` keeps its labels in the panel: none for a series
+  the panel clips, closed up when there are more than fit, spaced by their
+  full height, and above their lines under `coord_flip()`.
+
+* `gla_reference_line()` draws its labels under `coord_flip()`, puts a
+  label the panel would cut off on the other side of its rule, and leaves
+  a rule outside the panel unlabelled.
+
+* `geom_gla_treemap()` leaves out a label that does not fit its tile.
+
+* Annotation text, a treemap's labels included, follows
+  `theme_gla(base_size = )`.
+
+* `geom_gla_paired()` draws its arrows with the categories on `x` and
+  under `coord_flip()`.
+
+* A centred or right-aligned footer keeps `Source:`, `Note:` and `Base:`
+  beside their text. A part of the footer given as empty or `NA` is left
+  out.
+
+* A second `geom_gla_sf()` layer no longer says "Coordinate system already
+  present".
+
+* `facet_gla_rows()` says that it sets `ncol` and `axes` itself.
+
+* `gla_save(dpi = )` and `gla_labs(source = , caption = )` say what is
+  wrong, where each stopped with "matched by multiple actual arguments".
+
+* `element_gla_title()` and `element_gla_caption()` take the arguments of
+  `ggplot2::element_text()` through `...`, under every S7 release.
+
+## Scales and labels
+
+* A stepped scale leaves out a break beyond its `limits`, so the bins
+  drawn are the ones the legend prints.
+
+* A stepped scale whose limits have no width draws one bin with one key,
+  and a legend of one bin says `Below` or `Above` when it holds values
+  beyond the limits.
+
+* `gla_class_breaks()` and the stepped scales' `method` class values that
+  are all the same as one bin.
+
+* A stepped legend whose steps are far below one prints its ranges apart.
+
+* `scale_colour_gla()` and `scale_fill_gla()` with `type = "sex"` or
+  `"change"` read a level whatever its case, with the usual plurals and
+  synonyms, and draw any other level in the context grey with a key.
+
+* `gla_series_colours()` reads names by their words: `England excluding
+  London` and `Not in London` are not London, and `Londoners` is.
+
+* `label_gla_number(short = TRUE)` and `label_gla_pounds(short = TRUE)`
+  give evenly spaced values the decimals they have, never print a value
+  that is not zero as zero, and write 999,950 as `1m`.
+
+* `gla_check_palette()` and `gla_check_ramp()` take their `theme` from
+  `gla_mode()`.
+
+* `gla_pal("sequential", n)` returns lower-case hex.
+
+## Interactive charts
+
+* `gla_plotly()` gives the title block, the legend, the strips, the axis
+  titles and the footer each their own room, for the `height` given or
+  that of the Shiny output or knitr chunk.
+
+* The labels of `geom_gla_text()` keep their side of the point (`hjust`,
+  `vjust`) and their bold or italic face.
+
+* End labels, reference line labels and treemap labels follow the saved
+  chart: spaced by their height in pixels, placed in their own panel, and
+  left out where they do not fit.
+
+* An area chart hovers at each of its points with the series' own value,
+  and a hover value is rounded once, by the axis's own labels.
+
+* A paired dot plot's connectors are arrows in the context colour, and a
+  hollow marker's edge is the saved chart's width.
+
+* The legend follows a scale's `limits` and `guide_legend(reverse = TRUE)`.
+
+* The row strips of `facet_grid()` sit at the right of their row, an x
+  axis at the top sits over the first row, and a y axis with `position =
+  "right"` is drawn on the right.
+
+* A chart on the light surface converts to a light surface under
+  `gla_mode("dark")`.
+
+* `ggla_plotly_layout()` styles every axis and strip of a faceted chart.
+
+## gglaplot's arguments
+
+* `theme_gla()` and `gla_pal()` keep a new argument given beside an old
+  one, and `theme` wins over `gla_theme`.
+
+* `gla_pal()` matches gglaplot for `palette_name` (`"light"`, `"dark"`,
+  `"brand"`), for the number of diverging colours with `remove_margin`,
+  for highlight palettes and for ramps under the dark theme.
+
+* `StatHighlight` takes `filter_type`, `x_filt` and `y_filt` again.
+
+* `ggla_sf()` warns when it is given a `stat` or `position` it drops.
+
+* `ggla_donut()` draws no gridlines or axes under `theme_gla()`.
+
+* `GeomGLASf` is the `GeomSf` of the ggplot2 installed, where it was a
+  copy of the one the package was built against.
+
+## Documentation
+
+* The help for `geom_gla_dot()` says a dot plot of a few categories takes
+  `geom_gla_marker()`, and the stepped scales' help says which bin a value
+  on a break falls in.
+
+* The Migrating, Maps, Palettes, Typography, Treemaps, Slope charts and
+  Paired dots articles are corrected, and the README's figure is redrawn.
+
 # gglaplot2 0.4.0
 
 Map scales classed by the data. The stepped scales take a `method`, each

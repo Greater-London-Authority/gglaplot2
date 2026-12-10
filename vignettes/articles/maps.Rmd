@@ -92,9 +92,10 @@ ggplot(b) +
 ```
 
 When the change is lopsided, one large fall against small rises, the side
-with fewer bins gets fewer, lighter steps. A smooth ramp would stretch its
-darkest blue to the largest rise, however small, and put its neutral grey
-at the middle of the data rather than at zero.
+with fewer bins gets fewer, lighter steps. A ramp stretched over the range
+of the data would paint the largest rise in its darkest blue, however
+small, and put its neutral grey at the middle of the data rather than at
+zero.
 
 ```{r lopsided}
 b$lopsided <- b$change
