@@ -41,7 +41,9 @@ ggla_plotly_config(plot, ...)
 
 \item{gla_theme}{\code{"default"} or \code{"inverse"}.}
 
-\item{x_axis_title, y_axis_title}{Show the axis titles.}
+\item{x_axis_title, y_axis_title}{Show the axis titles. The titles of a
+faceted chart's axes, which \code{plotly::ggplotly()} draws as annotations,
+are kept unless \code{FALSE} is given.}
 
 \item{xgridlines}{Draw gridlines on the x axis as well.}
 

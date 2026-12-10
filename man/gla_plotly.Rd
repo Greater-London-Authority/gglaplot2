@@ -9,9 +9,11 @@ gla_plotly(plot, theme = NULL, tooltip = "all", ...)
 \arguments{
 \item{plot}{A ggplot.}
 
-\item{theme}{\code{"light"} or \code{"dark"}. By default the chart's own theme
-decides: a chart drawn with \code{theme_gla(theme = "dark")} converts to a
-dark surface.}
+\item{theme}{\code{"light"} or \code{"dark"}, for the surface and the type. By
+default the chart's own theme decides: a chart drawn with
+\code{theme_gla(theme = "dark")} converts to a dark surface and one drawn
+with \code{theme_gla(theme = "light")} to a light one, whatever \code{\link[=gla_mode]{gla_mode()}}
+is when it is converted. The marks keep the colours they were drawn in.}
 
 \item{tooltip}{Passed to \code{\link[plotly:ggplotly]{plotly::ggplotly()}}.}
 
@@ -22,8 +24,8 @@ A plotly object.
 }
 \description{
 \code{\link[plotly:ggplotly]{plotly::ggplotly()}} converts a chart drawn here, but leaves three things
-behind: the eyebrow above the title, the \verb{Source:} and \verb{Note:} lines of
-the footer, and the legend of a stepped scale, which it draws as
+behind: the eyebrow above the title, the \verb{Source:}, \verb{Note:} and \verb{Base:}
+lines of the footer, and the legend of a stepped scale, which it draws as
 polygons with no key at all. \code{gla_plotly()} converts the chart and puts
 them back: the eyebrow and title as the plot title, the footer as an
 annotation under the plot with its labels in bold, and the stepped
@@ -33,13 +35,57 @@ the tokens as \code{\link[=ggla_plotly_settings]{ggla_plotly_settings()}} sets t
 }
 \details{
 The hover label is written in the chart's own words. A point reads its
-series and each axis's title and value, formatted by that axis's scale.
+series and each axis's title and value, formatted by that axis's scale:
+a scale with \code{labels} of its own is given the value as it is, and one
+with none writes a plain number. An area reads the same at each of its
+points along its top edge, as a line would, with the series' own value
+where the areas are stacked.
 An area of a map drawn with \code{\link[=geom_gla_sf]{geom_gla_sf()}} reads its name and its
 value, formatted by the fill scale's \code{labels}, anywhere inside its
 boundary. The name is the layer's \code{label} aesthetic or, without one, a
 \code{name} column in the data. To write the label yourself, map a \code{text}
 aesthetic and pass \code{tooltip = "text"}; any \code{tooltip} other than \code{"all"}
 is ggplotly()'s, written from the aesthetics it names.
+
+The labels of \code{\link[=geom_gla_text]{geom_gla_text()}} keep where they were put and how they
+were set. plotly centres text on its point, so \code{hjust} and \code{vjust}
+become the side of the point the text sits on, a text pushed clear of
+its point (a justification below 0 or above 1) stands off from it by
+about as much, and a bold or italic \code{fontface} is kept. A label of the
+chart's data that is on its point hovers as a point does, with its own
+value where a stack, a dodge or a nudge moved it, and one that stands off
+leaves the pointer to the mark it labels. An annotation (\code{annotate()}, or
+a layer given a data frame of its own) and a plain \code{\link[ggplot2:geom_text]{ggplot2::geom_text()}}
+keep the label \code{\link[plotly:ggplotly]{plotly::ggplotly()}} gives them.
+
+The title block, the legend, the strips of a facet, the axes and the
+footer each have their own room above or below the plot. plotly places
+a legend by a share of the plot's height, so a legend with something
+between it and the plot (an axis under a legend along the bottom, the
+strips of a facet under one along the top) is placed for the \code{height}
+passed on to \code{\link[plotly:ggplotly]{plotly::ggplotly()}}. Without one it is placed for the
+height of the Shiny output the chart is made in (as that output is when
+the chart is made, so a chart whose output is then resized is not put
+right until it is made again) or of the knitr chunk, and anywhere else,
+where only the browser knows the height, for 440 pixels. The room is for
+a legend of one row. The labels of \code{\link[=geom_gla_endlabel]{geom_gla_endlabel()}} are pushed
+apart by their own height at that height too, so in a viewer pane or a
+browser window much shorter than 440 pixels they can still overlap
+unless a \code{height} is given.
+
+The labels the saved chart places as it is drawn are placed the same
+way. A label of \code{\link[=geom_gla_endlabel]{geom_gla_endlabel()}} is left out where the panel clips
+its point, the labels close up where there are more than the panel has
+room for, and under \code{\link[ggplot2:coord_flip]{ggplot2::coord_flip()}} they sit above the ends of
+their lines and are pushed apart sideways. The label of
+\code{\link[=gla_reference_line]{gla_reference_line()}} goes to the other side of its rule where it would
+run out of the panel, and a rule outside the panel has none. A label of
+\code{\link[=geom_gla_treemap]{geom_gla_treemap()}} that does not fit its tile is left out. Whether a
+label fits is worked out in pixels, from its width in Inter and the
+size of the chart: the \code{width} and \code{height} passed on to
+\code{\link[plotly:ggplotly]{plotly::ggplotly()}}, or those of the Shiny output or the knitr chunk,
+or 880 by 440 pixels. A chart shown much narrower than that can still
+cut a label off or keep one its tile is too small for.
 
 Interactive charts on a GLA site belong to the visualisation team's web
 components; this is for a notebook, a Shiny app or a one-off.
