@@ -8,7 +8,9 @@
 position_gla_dodge(width = 0.8, padding = 0.15, reverse = FALSE)
 }
 \arguments{
-\item{width}{The share of the slot the group of bars fills.}
+\item{width}{The share of the slot the group of bars fills under
+\code{\link[=geom_gla_col]{geom_gla_col()}} and \code{\link[=geom_gla_bar]{geom_gla_bar()}}, where the layer is given no
+\code{width} of its own.}
 
 \item{padding}{The share of a bar's width left as a gap beside it.}
 
@@ -21,11 +23,17 @@ A ggplot2 position.
 The grouped bar charts on the web put each category's bars side by side
 in a slot of their own, close together, with a clear gap before the
 next category. This is \code{\link[ggplot2:position_dodge2]{ggplot2::position_dodge2()}} with that spacing:
-the group fills \code{width} of the slot and \code{padding} of each bar's width is
-left between neighbours. Categories with fewer bars keep the same bar
-width. The bars run in the series order left to right, and with the
-category on \code{y} top to bottom, as the web lists them.
-\code{geom_gla_col(position = "dodge")} uses it.
+under \code{\link[=geom_gla_col]{geom_gla_col()}} and \code{\link[=geom_gla_bar]{geom_gla_bar()}} the group fills \code{width} of
+the slot, and \code{padding} of each bar's width is left between neighbours.
+Categories with fewer bars keep the same bar width. The bars run in the
+series order left to right, and with the category on \code{y} top to bottom,
+as the web lists them. \code{geom_gla_col(position = "dodge")} uses it.
+}
+\details{
+\code{width} is read by \code{geom_gla_col()} and \code{geom_gla_bar()}, which size
+the group by it. A \code{width} given to the layer takes its place, and
+under another geom, such as \code{\link[ggplot2:geom_col]{ggplot2::geom_col()}}, the group is as wide
+as that geom draws its bars, as with \code{\link[ggplot2:position_dodge2]{ggplot2::position_dodge2()}}.
 }
 \examples{
 library(ggplot2)

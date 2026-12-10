@@ -10,9 +10,13 @@
 #'
 #' Labels are drawn centred, the layout the web charts prefer, or at the
 #' top left with `label_position = "topleft"`. A tile too small for its
-#' label gets none: `min_label` is the share of the whole below which the
-#' label is dropped. The axes carry nothing and [theme_gla_map()] is the
-#' theme to use.
+#' label gets none: a label wider or taller than its tile at the size the
+#' chart is drawn is left out, and `min_label` is the share of the whole
+#' below which the label is dropped whatever its length. A long name can
+#' be broken over lines with `"\n"` to fit a narrow tile. The labels are
+#' the theme's label size, so they follow `theme_gla_map(base_size = )`,
+#' and a larger label fits fewer tiles. The axes carry nothing and
+#' [theme_gla_map()] is the theme to use.
 #'
 #' @inheritParams ggplot2::layer
 #' @param ... Other arguments passed on to [ggplot2::layer()].
@@ -45,19 +49,17 @@ geom_gla_treemap <- function(mapping = NULL, data = NULL, ...,
   label_position <- match.arg(label_position)
   theme <- match_mode(theme)
   gap <- unname(gla_token("chart-surface", theme))
-  roles <- gla_type()
   list(
     ggplot2::layer(
       data = data, mapping = mapping, stat = StatGlaTreemap, geom = GeomGlaTreemap,
       position = "identity", show.legend = show.legend, inherit.aes = inherit.aes,
-      params = list(na.rm = na.rm, aspect = aspect, colour = gap, ...)
+      params = layer_params(list(na.rm = na.rm, aspect = aspect, colour = gap), ...)
     ),
     ggplot2::layer(
       data = data, mapping = mapping, stat = StatGlaTreemap, geom = GeomGlaTreemapLabel,
       position = "identity", show.legend = FALSE, inherit.aes = inherit.aes,
       params = list(na.rm = na.rm, aspect = aspect, label_position = label_position,
-                    min_label = min_label, size = px(roles$label$size),
-                    family = gla_font("medium"))
+                    min_label = min_label)
     ),
     ggplot2::scale_x_continuous(expand = c(0, 0), limits = c(0, 1)),
     ggplot2::scale_y_continuous(expand = c(0, 0), limits = c(0, 1)),
@@ -201,22 +203,78 @@ GeomGlaTreemapLabel <- ggplot2::ggproto(
   required_aes = c("xmin", "xmax", "ymin", "ymax"),
   default_aes = ggplot2::aes(
     colour = ggplot2::from_theme(paper), size = ggplot2::from_theme(fontsize),
-    angle = 0, hjust = 0.5, vjust = 0.5, alpha = NA, family = "", fontface = 1, lineheight = 1.2
+    angle = 0, hjust = 0.5, vjust = 0.5, alpha = NA, family = ggplot2::from_theme(family),
+    fontface = 1, lineheight = 1.2
   ),
   draw_panel = function(data, panel_params, coord, label_position = "centre",
                         min_label = 0.02, na.rm = FALSE) {
     data <- treemap_labels(data, label_position, min_label)
     if (nrow(data) == 0) return(ggplot2::zeroGrob())
-    ggplot2::GeomText$draw_panel(data, panel_params, coord, na.rm = na.rm)
+    text <- ggplot2::GeomText$draw_panel(data, panel_params, coord, na.rm = na.rm)
+    tiles <- coord$transform(data, panel_params)[c("xmin", "xmax", "ymin", "ymax")]
+    if (!inherits(text, "text") || length(text$label) != nrow(tiles)) return(text)
+    # whether a label fits its tile is known when the panel is drawn and
+    # has a size, so the labels are sifted then
+    grid::gTree(children = grid::gList(text), tiles = tiles,
+                inset = if (label_position == "topleft") treemap_inset else 0,
+                cl = "gla_treemap_labels")
   }
 )
+
+# the labels that fit inside their tiles with a few pixels to spare on each
+# side, or the top left inset where that is larger; the rest are left out
+#' @exportS3Method grid::makeContent
+makeContent.gla_treemap_labels <- function(x) {
+  text <- x$children[[1]]
+  n <- length(text$label)
+  measured <- function(measure, convert) {
+    vapply(seq_len(n), function(i) {
+      one <- grid::textGrob(text$label[i], gp = text$gp[i])
+      convert(measure(one), "pt", valueOnly = TRUE)
+    }, numeric(1))
+  }
+  across <- measured(grid::grobWidth, grid::convertWidth)
+  up <- measured(grid::grobHeight, grid::convertHeight)
+  width <- grid::convertWidth(grid::unit(1, "npc"), "pt", valueOnly = TRUE)
+  height <- grid::convertHeight(grid::unit(1, "npc"), "pt", valueOnly = TRUE)
+  keep <- which(treemap_label_fits(across, up, x$tiles, width, height, inset = x$inset,
+                                   angle = rep_len(text$rot %||% 0, n)))
+  if (!length(keep)) return(grid::setChildren(x, grid::gList()))
+  pick <- function(v) if (is.null(v)) v else rep_len(v, n)[keep]
+  text <- grid::editGrob(text, label = text$label[keep], x = text$x[keep], y = text$y[keep],
+                         hjust = pick(text$hjust), vjust = pick(text$vjust),
+                         rot = pick(text$rot), gp = text$gp[keep])
+  grid::setChildren(x, grid::gList(text))
+}
+
+# whether each treemap label fits its tile at the size it is drawn.
+# `across` and `up` are the label's width and height as it is set, before
+# any turn, and `width` and `height` the panel's, all in the same units;
+# `tiles` has xmin, xmax, ymin and ymax as shares of the panel. A label
+# needs `margin` to spare on each side of it, in those units, or the top
+# left `inset`, a share of the panel, where that is larger. A label on its
+# side (an `angle` of 90 or 270) takes its length from the tile's height,
+# and one at any other angle is not measured and counts as fitting.
+treemap_label_fits <- function(across, up, tiles, width, height, inset = 0, angle = 0,
+                               margin = px_pt(4)) {
+  turn <- angle %% 180
+  sideways <- turn == 90
+  room_across <- (tiles$xmax - tiles$xmin) * width - 2 * max(margin, inset * width)
+  room_up <- (tiles$ymax - tiles$ymin) * height - 2 * max(margin, inset * height)
+  fits <- ifelse(sideways, up, across) <= room_across & ifelse(sideways, across, up) <= room_up
+  fits | !turn %in% c(0, 90)
+}
+
+# how far a top left label sits in from its tile's corner, as a share of
+# the panel
+treemap_inset <- 0.012
 
 # the labels of the tiles big enough to carry one, placed centred or at the
 # top left of their tile
 treemap_labels <- function(data, label_position = "centre", min_label = 0.02) {
   if (is.null(data$label)) return(data[0, , drop = FALSE])
   data <- data[!is.na(data$label) & data$share >= min_label, , drop = FALSE]
-  inset <- 0.012
+  inset <- treemap_inset
   if (label_position == "topleft") {
     data$x <- data$xmin + inset
     data$y <- data$ymax - inset

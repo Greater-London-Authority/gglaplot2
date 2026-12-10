@@ -74,9 +74,13 @@ Two values for each category, one marker each, joined by an arrow from
 the first to the second: the web charts' paired dot plot, for a measure
 at two dates across boroughs or groups. Categories go on \code{y}, values on
 \code{x} and the two dates on \code{colour}, with the data long, one row per
-category and date. The arrow runs from the first level of the colour
-scale to the second, in \code{data-context}, and stops short of the markers.
-A category with only one of the two values gets its marker and no arrow.
+category and date. With the categories on \code{x} and the values on \code{y} the
+chart stands upright and the arrows run up and down. The arrow runs from
+the first level of the colour scale to the second, in \code{data-context},
+and stops short of the markers. A category with only one of the two
+values gets its marker and no arrow, and one with more than two has its
+arrow from the first level's value to the last's, past the markers
+between.
 }
 \details{
 To order the categories by their second value, as the web chart does,

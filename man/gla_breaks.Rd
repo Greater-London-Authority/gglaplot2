@@ -4,18 +4,33 @@
 \alias{gla_breaks}
 \title{Four breaks on the value axis}
 \usage{
-gla_breaks(n = 4)
+gla_breaks(n = 4, accuracy = NULL)
 }
 \arguments{
 \item{n}{Breaks to aim for.}
+
+\item{accuracy}{The smallest step the axis labels tell apart, in the
+units of the data: \code{1} for whole numbers. Where the labels rescale the
+data it is the step before rescaling, so \code{0.01} for proportions
+labelled as whole per cents by \code{\link[=label_gla_percent]{label_gla_percent()}}. \code{NULL}, the
+default, keeps every break.}
 }
 \value{
 A breaks function for a continuous scale.
 }
 \description{
 The web charts ask for four ticks on the value axis, which keeps the
-gridlines to three, four or five. This is \code{scales::breaks_extended(4)}
-under a name that says why.
+gridlines to three, four or five. Without an \code{accuracy} this is
+\code{scales::breaks_extended(4)} under a name that says why.
+}
+\details{
+On an axis of whole counts that runs from 0 to 2 the four ticks fall on
+the halves, and labels to whole numbers then print 0, 0, 1, 2, 2. Give
+\code{accuracy} the smallest step the labels tell apart and the breaks keep
+to multiples of it: the same breaks where they already are, otherwise
+about as many drawn from the multiples the axis holds. An axis that
+holds fewer than two multiples is finer than the accuracy, and its
+breaks are left as they are.
 }
 \examples{
 library(ggplot2)
@@ -23,4 +38,8 @@ ggplot(gla_yearly, aes(year, average, colour = series)) +
   geom_gla_line() +
   scale_y_continuous(breaks = gla_breaks()) +
   theme_gla()
+
+# whole numbers only on a short count axis
+gla_breaks()(c(0, 2))
+gla_breaks(accuracy = 1)(c(0, 2))
 }

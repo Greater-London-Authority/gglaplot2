@@ -5,6 +5,21 @@ test_that("gla_caption writes the footer in the web order", {
   expect_equal(gla_caption(), "")
 })
 
+test_that("a base is a line of its own, after the note", {
+  expect_equal(gla_caption(source = "Survey", note = "Weighted", base = "all who answered (1,204)"),
+               "Source: Survey\nNote: Weighted\nBase: all who answered (1,204)")
+  expect_equal(gla_caption(base = "all adults"), "Base: all adults")
+  l <- gla_labs(title = "T", source = "Survey", base = "all adults")
+  expect_equal(l$caption, "Source: Survey\nBase: all adults")
+})
+
+test_that("a part of the footer given as empty text is left out", {
+  expect_equal(gla_caption(source = "ONS", note = "", base = ""), "Source: ONS")
+  expect_equal(gla_caption(source = "", byline = ""), "")
+  # nothing in the footer: the plot is given no caption at all
+  expect_null(gla_labs(title = "T", base = "")$caption)
+})
+
 test_that("gla_labs sets title, subtitle and caption", {
   l <- gla_labs(title = "T", subtitle = "S", source = "ONS", byline = "GLA")
   expect_equal(l$title, "T")

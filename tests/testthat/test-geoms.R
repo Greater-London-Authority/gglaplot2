@@ -316,8 +316,8 @@ test_that("geom_gla_treemap tiles the unit square by value, grouped when fill is
   # a tile under min_label gets no label when drawn
   g <- with_device(ggplotGrob(p))
   panel <- g$grobs[[which(g$layout$name == "panel")]]
-  texts <- Filter(function(x) inherits(x, "text"), panel$children)
-  expect_equal(length(texts[[1]]$label), 7)
+  labels <- Filter(function(x) inherits(x, "gla_treemap_labels"), panel$children)
+  expect_equal(length(labels[[1]]$children[[1]]$label), 7)
   # one level, labels top left, no fill
   q <- ggplot(d, aes(area = value, label = name)) + geom_gla_treemap(label_position = "topleft") +
     theme_gla_map()

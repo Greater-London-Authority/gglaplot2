@@ -65,8 +65,14 @@ to use \code{position_jitter()}, give the position as \code{"jitter"}.
 
 \item{...}{Other arguments passed to \code{\link[ggplot2:layer]{ggplot2::layer()}}.}
 
-\item{width}{Bar width as a share of the slot. The default leaves a
-little under half the slot empty; a dodged group takes four fifths.}
+\item{width}{Bar width in the units of the axis, as in
+\code{\link[ggplot2:geom_col]{ggplot2::geom_col()}}. The default is a share of the slot: 0.6 of it,
+which leaves a little under half the slot empty, or for a dodged group
+the \code{width} of \code{\link[=position_gla_dodge]{position_gla_dodge()}}, four fifths. On a category axis
+the slot is one category, whether or not every category has a bar. On
+numbers, dates and times it is the smallest step between the bars, in
+any panel of a faceted chart, so bars at uneven steps are sized by
+the closest pair; give a \code{width} where that is too narrow.}
 
 \item{na.rm}{If \code{FALSE}, the default, missing values are removed with
 a warning. If \code{TRUE}, missing values are silently removed.}
@@ -93,8 +99,10 @@ A ggplot2 layer.
 \description{
 Bars filled with \code{data-primary} and edged in \code{chart-surface}, so stacked
 segments and neighbouring bars keep a hairline of surface between them.
-The default width leaves half the slot empty, as on the web charts.
-\code{geom_gla_col()} draws the value as given; \code{geom_gla_bar()} counts.
+The default width leaves half the slot empty, as on the web charts,
+whatever the axis counts in: a category, a year, a month of a date axis
+or a step of five. \code{geom_gla_col()} draws the value as given;
+\code{geom_gla_bar()} counts.
 For horizontal bars map the category to \code{y} and use
 \code{theme_gla(gridlines = "x")}.
 }

@@ -4,9 +4,13 @@
 #' the first to the second: the web charts' paired dot plot, for a measure
 #' at two dates across boroughs or groups. Categories go on `y`, values on
 #' `x` and the two dates on `colour`, with the data long, one row per
-#' category and date. The arrow runs from the first level of the colour
-#' scale to the second, in `data-context`, and stops short of the markers.
-#' A category with only one of the two values gets its marker and no arrow.
+#' category and date. With the categories on `x` and the values on `y` the
+#' chart stands upright and the arrows run up and down. The arrow runs from
+#' the first level of the colour scale to the second, in `data-context`,
+#' and stops short of the markers. A category with only one of the two
+#' values gets its marker and no arrow, and one with more than two has its
+#' arrow from the first level's value to the last's, past the markers
+#' between.
 #'
 #' To order the categories by their second value, as the web chart does,
 #' reorder the factor: `y = reorder(area, value, FUN = last)`, or compute
@@ -46,7 +50,9 @@ geom_gla_paired <- function(mapping = NULL, data = NULL, ..., theme = gla_mode()
     ggplot2::layer(
       data = data, mapping = mapping, stat = StatGlaPaired, geom = GeomGlaConnector,
       position = "identity", show.legend = FALSE, inherit.aes = inherit.aes,
-      params = list(na.rm = na.rm, arrow = head, inset = px_pt(inset),
+      # a missing value is a category with no arrow, which the markers'
+      # layer reports; said once is enough
+      params = list(na.rm = TRUE, arrow = head, inset = px_pt(inset),
                     context = unname(gla_token("data-context", theme)))
     ),
     ggplot2::layer(
@@ -65,7 +71,9 @@ StatGlaPaired <- ggplot2::ggproto(
   "StatGlaPaired", ggplot2::Stat,
   required_aes = c("x", "y", "colour"),
   # one segment per category, from the value at the first colour level to
-  # the value at the second; a category without both is left out
+  # the value at the last; a category without two values is left out. The
+  # categories are on y, or on x where that is the discrete axis and y is
+  # not.
   compute_panel = function(data, scales) {
     if (!is.null(scales$colour) && scales$colour$is_discrete()) {
       levels <- scales$colour$get_limits()
@@ -73,12 +81,16 @@ StatGlaPaired <- ggplot2::ggproto(
     } else {
       rank <- data$colour
     }
-    data <- data[order(data$y, rank), , drop = FALSE]
-    pieces <- split(data, data$y)
+    upright <- isTRUE(scales$x$is_discrete()) && !isTRUE(scales$y$is_discrete())
+    category <- if (upright) "x" else "y"
+    value <- if (upright) "y" else "x"
+    data <- data[order(data[[category]], rank), , drop = FALSE]
+    pieces <- split(data, data[[category]])
     rows <- lapply(pieces, function(d) {
-      d <- d[!is.na(d$x), , drop = FALSE]
+      d <- d[!is.na(d[[value]]), , drop = FALSE]
       if (nrow(d) < 2) return(NULL)
-      data.frame(x = d$x[1], xend = d$x[nrow(d)], y = d$y[1], yend = d$y[1],
+      last <- nrow(d)
+      data.frame(x = d$x[1], xend = d$x[last], y = d$y[1], yend = d$y[last],
                  PANEL = d$PANEL[1], group = -1L)
     })
     out <- do.call(rbind, rows)
@@ -117,19 +129,26 @@ GeomGlaConnector <- ggplot2::ggproto(
   }
 )
 
-# the connectors once the panel's width is known: each stops the inset
-# short of both markers, and a pair closer than twice the inset, or level,
-# has none, since what is left would point the wrong way or nowhere
+# the connectors once the panel's size is known: each stops the inset
+# short of both markers, along its own direction, so it holds on an upright
+# chart and under coord_flip(). A pair closer than twice the inset, or
+# level, has none, since what is left would point the wrong way or nowhere.
 #' @exportS3Method grid::makeContent
 makeContent.gla_connector <- function(x) {
   d <- x$coords
   width <- grid::convertWidth(grid::unit(1, "npc"), "pt", valueOnly = TRUE)
-  d <- d[abs(d$xend - d$x) * width > 2 * x$inset, , drop = FALSE]
+  height <- grid::convertHeight(grid::unit(1, "npc"), "pt", valueOnly = TRUE)
+  across <- (d$xend - d$x) * width
+  up <- (d$yend - d$y) * height
+  length <- sqrt(across^2 + up^2)
+  room <- length > 2 * x$inset
+  d <- d[room, , drop = FALSE]
   if (!nrow(d)) return(grid::setChildren(x, grid::gList()))
-  step <- sign(d$xend - d$x)
+  across <- grid::unit(x$inset * (across / length)[room], "pt")
+  up <- grid::unit(x$inset * (up / length)[room], "pt")
   segments <- grid::segmentsGrob(
-    grid::unit(d$x, "npc") + grid::unit(step * x$inset, "pt"), grid::unit(d$y, "npc"),
-    grid::unit(d$xend, "npc") - grid::unit(step * x$inset, "pt"), grid::unit(d$yend, "npc"),
+    grid::unit(d$x, "npc") + across, grid::unit(d$y, "npc") + up,
+    grid::unit(d$xend, "npc") - across, grid::unit(d$yend, "npc") - up,
     gp = grid::gpar(col = d$colour, fill = d$colour, lwd = d$linewidth * ggplot2::.pt,
                     lty = d$linetype, lineend = x$lineend, linejoin = x$linejoin),
     arrow = x$arrow

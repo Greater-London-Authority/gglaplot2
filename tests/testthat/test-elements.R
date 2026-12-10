@@ -1,0 +1,20 @@
+test_that("the chrome elements take element_text's arguments through dots", {
+  # the same arguments whichever S7 release built the classes
+  expect_named(formals(element_gla_title), c("...", "eyebrow"))
+  expect_named(formals(element_gla_caption), c("...", "label", "gap"))
+  title <- element_gla_title(size = 12, colour = "red", face = "bold", eyebrow = list(size = 9))
+  expect_s3_class(title, "gglaplot2::element_gla_title")
+  expect_equal(title$size, 12)
+  expect_equal(title$colour, "red")
+  expect_equal(title$face, "bold")
+  expect_equal(title$eyebrow, list(size = 9))
+  # by position, in element_text()'s order
+  expect_equal(element_gla_title("serif", "italic")$family, "serif")
+  expect_equal(element_gla_title("serif", "italic")$face, "italic")
+  caption <- element_gla_caption(size = 9, hjust = 0, label = list(face = "bold"), gap = 4)
+  expect_equal(caption$size, 9)
+  expect_equal(caption$label, list(face = "bold"))
+  expect_equal(caption$gap, 4)
+  expect_length(element_gla_caption()$gap, 0)
+  expect_error(element_gla_title(eyebrow = "a label"))
+})

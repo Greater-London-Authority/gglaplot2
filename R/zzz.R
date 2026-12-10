@@ -2,6 +2,25 @@
   S7::methods_register()
   register_element_methods()
   register_gla_fonts()
+  register_gla_theme_elements()
+  assign("GeomGLASf", ggplot2::GeomSf, envir = topenv())
+}
+
+# theme_gla() records in the theme whether it fell back to the device's
+# sans, so gla_save() can tell that theme from one asked for in a sans
+register_gla_theme_elements <- function() {
+  ggplot2::register_theme_elements(
+    gglaplot2.fallback = FALSE,
+    element_tree = list(gglaplot2.fallback = ggplot2::el_def("logical"))
+  )
+}
+
+# ggplot2::reset_theme_settings() clears what packages have registered, and
+# a theme_gla() then warns that its note is not in the element hierarchy
+# each time it is built. This puts the registration back where it is gone.
+ensure_gla_theme_elements <- function() {
+  if (is.null(ggplot2::get_element_tree()[["gglaplot2.fallback"]])) register_gla_theme_elements()
+  invisible()
 }
 
 # the chrome elements are S7 classes named with the package, which S3

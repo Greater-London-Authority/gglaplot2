@@ -22,7 +22,12 @@ A list of ggplot2 layers.
 A dashed 2px rule in \code{data-context} grey across the plot at a value,
 with its label sitting on the line at the right edge, as the web line
 charts draw a target or an average. Give \code{x} instead of \code{y} for a
-vertical rule at a date or a value, labelled at the top. The rule takes
+vertical rule at a date or a value, labelled at the top, to its right.
+A label the panel would cut off goes to the other side of its rule:
+under a line at the very top, left of a rule at the right edge. A rule
+outside the panel, on a chart zoomed with \code{\link[ggplot2:coord_cartesian]{ggplot2::coord_cartesian()}},
+has no label. Under
+\code{\link[ggplot2:coord_flip]{ggplot2::coord_flip()}} the labels follow their rules. The rule takes
 its colour from \code{theme}, which follows \code{\link[=gla_mode]{gla_mode()}}: for a dark chart set
 the mode, or pass \code{theme = "dark"} here as well as to \code{\link[=theme_gla]{theme_gla()}}.
 }
