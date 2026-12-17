@@ -4,18 +4,18 @@
 #' draw. `element_gla_title()` is [ggplot2::element_text()] for the plot
 #' title with an eyebrow above it, the short label set by
 #' `gla_labs(eyebrow = )`. `element_gla_caption()` is the footer: a line
-#' that starts `Source:` or `Note:` has that label set in bold, as the web
-#' footer does, and the lines sit `gap` apart. [theme_gla()] sets both, so
+#' that starts `Source:`, `Note:` or `Base:` has that label set in bold, as
+#' the web footer does, and the lines sit `gap` apart. [theme_gla()] sets both, so
 #' they are only needed for a theme built by hand. A plain
 #' [ggplot2::element_text()] added to the theme afterwards keeps the eyebrow
 #' and the labels and changes what it sets.
 #'
-#' @inheritParams ggplot2::element_text
-#' @param size Text size, in points.
+#' @param ... Arguments for [ggplot2::element_text()], such as `size` (in
+#'   points), `colour`, `family`, `face` and `margin`.
 #' @param eyebrow A list with `size` (points), `colour`, `family` and `face`
 #'   for the eyebrow line. Anything missing is taken from the title.
-#' @param label A list with `family` and `face` for the `Source:` and
-#'   `Note:` labels.
+#' @param label A list with `family` and `face` for the `Source:`, `Note:`
+#'   and `Base:` labels.
 #' @param gap Space between the footer's lines, in points.
 #' @return A theme element.
 #' @examples
@@ -29,18 +29,27 @@
 #' @name element_gla
 NULL
 
+# the constructors are written out so their arguments are the same under
+# every S7 release: S7 1.0 stopped copying a parent's arguments into a
+# child class
 #' @rdname element_gla
 #' @export
 element_gla_title <- S7::new_class(
   "element_gla_title", parent = ggplot2::element_text,
-  properties = list(eyebrow = S7::class_list)
+  properties = list(eyebrow = S7::class_list),
+  constructor = function(..., eyebrow = list()) {
+    S7::new_object(ggplot2::element_text(...), eyebrow = eyebrow)
+  }
 )
 
 #' @rdname element_gla
 #' @export
 element_gla_caption <- S7::new_class(
   "element_gla_caption", parent = ggplot2::element_text,
-  properties = list(label = S7::class_list, gap = S7::class_numeric)
+  properties = list(label = S7::class_list, gap = S7::class_numeric),
+  constructor = function(..., label = list(), gap = numeric(0)) {
+    S7::new_object(ggplot2::element_text(...), label = label, gap = gap)
+  }
 )
 
 # the element as the plain text element it extends
@@ -82,7 +91,7 @@ draw_gla_caption <- function(element, label = "", ..., margin_x = FALSE, margin_
   base <- as_text_element(element)
   text <- paste(as.character(label), collapse = "\n")
   lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
-  labelled <- grepl("^(Source|Note):", lines)
+  labelled <- grepl(footer_label, lines)
   if (!any(labelled)) {
     return(ggplot2::element_grob(base, label, ..., margin_x = margin_x, margin_y = margin_y))
   }
@@ -93,6 +102,9 @@ draw_gla_caption <- function(element, label = "", ..., margin_x = FALSE, margin_
   bold@family <- element@label$family %||% inner@family
   bold@face <- element@label$face %||% "bold"
   gap <- grid::unit(if (length(element@gap)) element@gap[1] else 4, "pt")
+  # a label and its text are set along the line as one piece, so a centred
+  # or right-aligned footer keeps them together
+  hjust <- list(...)$hjust %||% base@hjust %||% 0
   # side margins on, at zero, so the grob reports its width to the layout
   line <- function(el, txt) {
     ggplot2::element_grob(el, txt, ..., margin_x = TRUE, margin_y = TRUE)
@@ -101,9 +113,9 @@ draw_gla_caption <- function(element, label = "", ..., margin_x = FALSE, margin_
   for (i in seq_along(lines)) {
     if (i > 1) grobs <- c(grobs, list(spacer(gap)))
     g <- if (labelled[i]) {
-      head <- sub("^((Source|Note):).*$", "\\1", lines[i])
+      head <- regmatches(lines[i], regexpr(footer_label, lines[i]))
       rest <- trimws(substring(lines[i], nchar(head) + 1), "left")
-      beside_grobs(line(bold, head), line(inner, rest), gap)
+      beside_grobs(line(bold, head), line(inner, rest), gap, hjust)
     } else {
       line(inner, lines[i])
     }
@@ -175,13 +187,18 @@ widthDetails.gla_stack <- function(x) {
   do.call(max, lapply(x$children, grid::grobWidth))
 }
 
-# a grob and another to its right, a gap apart, from the left edge
-beside_grobs <- function(left, right, gap) {
+# a grob and another to its right, a gap apart, the pair placed along the
+# width as one: 0 from the left edge, 1 against the right. A pair wider
+# than the room starts at the left edge however it is aligned, so the
+# first grob is drawn and the second runs off the right.
+beside_grobs <- function(left, right, gap, hjust = 0) {
   width <- grid::grobWidth(left)
-  left <- in_viewport(left, grid::viewport(x = grid::unit(0, "npc"), just = "left",
-                                           width = width))
-  right <- in_viewport(right, grid::viewport(x = width + gap, just = "left",
-                                             width = grid::unit(1, "npc") - width - gap))
+  rest <- grid::grobWidth(right)
+  start <- grid::unit.pmax(grid::unit(0, "npc"),
+                           hjust * (grid::unit(1, "npc") - width - gap - rest))
+  left <- in_viewport(left, grid::viewport(x = start, just = "left", width = width))
+  right <- in_viewport(right, grid::viewport(x = start + width + gap, just = "left",
+                                             width = rest))
   grid::gTree(children = grid::gList(left, right), gap = gap, cl = "gla_beside")
 }
 

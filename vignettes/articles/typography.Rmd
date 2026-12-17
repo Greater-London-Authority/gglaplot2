@@ -78,6 +78,11 @@ sans with a bold face for the title, unless Inter is installed. `gla_font()`
 says what will be used; `options(gglaplot2.font = "inter")` forces it,
 `"sans"` turns it off.
 
+The same fall back happens when a chart is built with no device open, in a
+script or a Shiny server, because the theme picks its typeface when it is
+called. `gla_save()` puts that right: a chart whose theme fell back is saved
+in Inter as a PNG, JPEG, TIFF or SVG, with nothing to set first.
+
 ```{r font}
 gla_font()
 gla_font("semibold")
@@ -90,7 +95,7 @@ roles use.
 
 ## Colour and emphasis
 
-Text colour is a separate decision from its role. The title and axis titles
-are `text`, the subtitle and caption `text-muted`, tick labels
+Text colour is a separate decision from its role. The title is `text`, the
+subtitle, axis titles and caption `text-muted`, tick labels
 `chart-label-muted` and annotations `chart-label`. Emphasis within a role is
 a change of weight, not of size.

@@ -78,7 +78,7 @@ change$average <- change$average - 30000
 change$average[change$series == "Variable C" & change$year == "2015"] <- NA
 
 ggplot(change, aes(average, series, colour = year)) +
-  geom_gla_paired() +
+  geom_gla_paired(na.rm = TRUE) +
   gla_zero_line("x") +
   scale_x_continuous(breaks = gla_breaks(), labels = label_gla_pounds(short = TRUE)) +
   scale_colour_gla() +

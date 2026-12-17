@@ -32,7 +32,8 @@ beyond take the end bins, and the limits are not widened.}
 The breaks, in order, with attributes: \code{limits}, the ends of
 the scale; \code{digits}, the precision the breaks were rounded to (two is
 hundredths, minus one is tens); \code{counts}, how many values fall in each
-bin.
+bin. Values that are all the same are one bin under every method: no
+breaks, and limits that are the value itself.
 }
 \description{
 The stepped scales cut equal steps by default, which read the same from

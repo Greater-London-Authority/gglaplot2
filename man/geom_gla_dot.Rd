@@ -103,6 +103,12 @@ use for a dense scatter: \code{data-primary}, no edge. \code{geom_gla_marker()} 
 the larger hollow marker they use to pick out a point on a line, with a
 2px edge in the series colour and a \code{chart-surface} fill.
 }
+\details{
+For a dot plot of a few categories, one dot per answer along the value
+axis, use \code{geom_gla_marker()}. The scatter dot is sized and faded for
+hundreds of points, and with a handful on a chart it is too small and
+too faint to find.
+}
 \examples{
 library(ggplot2)
 ggplot(mtcars, aes(wt, mpg)) + geom_gla_dot() + theme_gla()
@@ -111,4 +117,12 @@ ggplot(gla_yearly, aes(year, average, colour = series)) +
   geom_gla_marker() +
   scale_colour_gla() +
   theme_gla()
+
+# a dot plot of a few categories takes the marker
+answers <- data.frame(answer = c("Agree", "Neither", "Disagree"),
+                      share = c(0.52, 0.21, 0.27))
+ggplot(answers, aes(share, answer)) +
+  geom_gla_marker() +
+  scale_x_continuous(labels = label_gla_percent(), limits = c(0, 0.6)) +
+  theme_gla(gridlines = "x")
 }

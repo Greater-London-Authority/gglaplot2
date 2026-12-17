@@ -91,8 +91,10 @@ jobs:
         config:
           - { name: "Ubuntu, R release (reference)", os: ubuntu-latest, r: release, reference: true }
           - { name: "Ubuntu, R oldrel", os: ubuntu-latest, r: oldrel-1 }
-          # the floor in DESCRIPTION, where base R has no `@` for S7 objects
-          - { name: "Ubuntu 22.04, R 4.1 (floor)", os: ubuntu-22.04, r: "4.1" }
+          # the floor in DESCRIPTION, where base R has no `@` for S7 objects.
+          # S7 1.0 needs R 4.2, so the floor is checked with the last S7
+          # that runs on it
+          - { name: "Ubuntu 22.04, R 4.1 (floor)", os: ubuntu-22.04, r: "4.1", s7: "0.2.1" }
           - { name: "Ubuntu, oldest ggplot2", os: ubuntu-latest, r: release, ggplot2: "4.0.0" }
           - { name: "macOS, R release", os: macos-latest, r: release }
           - { name: "Windows, R release", os: windows-latest, r: release }
@@ -114,7 +116,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          extra-packages: any::rcmdcheck${{ matrix.config.s7 && format(', S7@{0}', matrix.config.s7) || '' }}
           needs: check
 
       - name: Pin ggplot2 to the oldest supported release

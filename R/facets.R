@@ -18,7 +18,9 @@
 #'   formula.
 #' @param scales Which scales vary between panels: `"free_y"` (the
 #'   default), `"fixed"`, `"free_x"` or `"free"`.
-#' @param ... Passed on to [ggplot2::facet_wrap()].
+#' @param ... Passed on to [ggplot2::facet_wrap()], other than `ncol` and
+#'   `axes`, which this layout fixes. An `nrow` has to leave a row for
+#'   every panel.
 #' @return A facet specification to add to a plot.
 #' @examples
 #' library(ggplot2)
@@ -32,5 +34,14 @@
 #' @export
 facet_gla_rows <- function(facets, scales = c("free_y", "fixed", "free_x", "free"), ...) {
   scales <- match.arg(scales)
+  # each name as facet_wrap() would read it, so `nc` is `ncol`
+  wrap <- names(formals(ggplot2::facet_wrap))
+  given <- vapply(names(list(...)) %||% character(), pmatch, integer(1), table = wrap)
+  fixed <- intersect(c("ncol", "axes"), wrap[given])
+  if (length(fixed)) {
+    stop("facet_gla_rows() sets ", paste(fixed, collapse = " and "), " itself: one column, ",
+         "with the axes on every panel. Use ggplot2::facet_wrap() for another layout.",
+         call. = FALSE)
+  }
   ggplot2::facet_wrap(facets, ncol = 1, scales = scales, axes = "all", ...)
 }

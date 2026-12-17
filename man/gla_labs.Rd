@@ -12,6 +12,7 @@ gla_labs(
   byline = NULL,
   eyebrow = NULL,
   alt = ggplot2::waiver(),
+  base = NULL,
   ...
 )
 }
@@ -26,7 +27,11 @@ gla_labs(
 
 \item{eyebrow}{A short label drawn above the title.}
 
-\item{...}{Other labels passed to \code{\link[ggplot2:labs]{ggplot2::labs()}}.}
+\item{base}{Who the figures are based on, for a survey chart, e.g.
+\code{"those who answered (1,204)"}.}
+
+\item{...}{Other labels passed to \code{\link[ggplot2:labs]{ggplot2::labs()}}. A \code{caption} is the
+footer written out, in place of \code{source}, \code{note}, \code{byline} and \code{base}.}
 }
 \value{
 A labels object to add to a plot.
@@ -38,8 +43,9 @@ and a footer with a byline, a source and a note. \code{gla_labs()} is
 through \code{\link[=gla_caption]{gla_caption()}}. The eyebrow is a short label above the title,
 the series or the place the chart is about; \code{\link[=theme_gla]{theme_gla()}} draws it in
 the eyebrow role, and the \verb{Source:} and \verb{Note:} labels in bold, as the
-web footer does. \code{alt} is the short text alternative; see
-\code{\link[=gla_describe]{gla_describe()}} for one written from the plot.
+web footer does. A survey chart also says who was asked: \code{base} adds a
+\verb{Base:} line under the note, set the same way. \code{alt} is the short text
+alternative; see \code{\link[=gla_describe]{gla_describe()}} for one written from the plot.
 }
 \examples{
 library(ggplot2)

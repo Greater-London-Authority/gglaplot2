@@ -19,12 +19,14 @@ its old name, so a script written against it runs after changing one line:
 library(gglaplot2)
 ```
 
-Each old name says once a session what it is now. The chart comes out in the
-current style: the colours are the design tokens rather than the 2019 colour
-tables, the type is the chart roles, and the marks are the ones the web charts
-draw. The old arguments are translated, so `theme_gla(gla_theme = "inverse")`
-is `theme_gla(theme = "dark")` and `gla_pal(palette_type = "highlight")` is
-primary against context grey.
+Each old function says once a session what it is now. The plotly helpers,
+`mm_to_pt`, the ggproto objects (`GeomGLALine`, `StatHighlight` and the
+rest), the colour lists and the datasets say nothing. The chart comes out in
+the current style: the colours are the design tokens rather than the 2019
+colour tables, the type is the chart roles, and the marks are the ones the web
+charts draw. The old arguments are translated, so
+`theme_gla(gla_theme = "inverse")` is `theme_gla(theme = "dark")` and
+`gla_pal(palette_type = "highlight")` is primary against context grey.
 
 New code should use the new names. This page lists them side by side, then
 rewrites gglaplot's own README example.
@@ -45,10 +47,10 @@ to move. The list below is what to move with.
 | `theme_gla(xgridlines = TRUE)` | `theme_gla(gridlines = "both")` | `gridlines = "x"` for horizontal bars |
 | `theme_gla(legend = FALSE)` | `theme_gla(legend = "none")` | |
 | `theme_gla(y_label_length = , free_y_facets = )` | nothing | Tick labels sit beside the axis |
-| `gla_pal(palette_type = "categorical", n = 3)` | `gla_pal("categorical", 3)` or `scale_colour_gla()` | |
+| `gla_pal(palette_type = "categorical", n = 3)` | `gla_pal("categorical", 3)` or `scale_colour_gla()` | The new palette is named by role, and a manual scale matches names to levels, so `scale_colour_manual(values = unname(gla_pal("categorical", 3)))` |
 | `gla_pal(palette_type = "highlight", n = c(1, 1))` | `scale_colour_gla()` | London against a comparator is primary against context by the level names |
-| `gla_pal(palette_type = "quantitative")` | `gla_pal("sequential")` or `scale_fill_gla_c()` | |
-| `gla_pal(palette_type = "diverging")` | `gla_pal("diverging")` or `scale_fill_gla_b("diverging")` | Stepped and counted out from zero; `scale_fill_gla_c("diverging")` for a smooth ramp |
+| `gla_pal(palette_type = "quantitative")` | `gla_pal("sequential")` or `scale_fill_gla_c()` | Light to dark and five colours by default, where gglaplot's ran dark to light with six: `rev()` it to keep the order of a manual scale |
+| `gla_pal(palette_type = "diverging")` | `gla_pal("diverging")` or `scale_fill_gla_b("diverging")` | Red below and blue above with a neutral middle at an odd `n`, where gglaplot's ran blue to dark pink. Stepped and counted out from zero; `scale_fill_gla_c("diverging")` for a smooth ramp |
 | `gla_pal(main_colours = "ldndkpink")` | `gla_token("data-categorical-darkpink")` | The colour names are translated |
 | `ggla_line()` | `geom_gla_line()` | |
 | `ggla_highlight(filter_type = "end")` | `geom_gla_endpoint()` | `where` takes `"end"`, `"start"`, `"max"`, `"min"` |
@@ -62,7 +64,7 @@ to move. The list below is what to move with.
 | `annotate(geom = GeomGLAAnnotate)` | `geom_gla_text()` or `annotate(geom = GeomGlaText)` | |
 | `show_gla_pals()` | `gla_show_pal()` | |
 | `left_align_labs()` | nothing | `theme_gla()` aligns the titles to the plot edge |
-| `mm_to_pt` | `mm_to_pt` | One CSS pixel in millimetres; the theme sets the widths now |
+| `mm_to_pt` | `mm_to_pt` | One CSS pixel in millimetres: 0.264, where gglaplot's was 0.469, so a width written as a multiple of it is 56% of what it was. The theme sets the widths now |
 | `gla_default$background` | `gla_token("chart-surface")` | The old lists are generated from the tokens |
 | `gla_colours$blue_core` | `gla_token("data-categorical-blue")` | |
 | `ggla_plotly_settings()` | `ggla_plotly_settings()` | Kept, on the tokens; `ggplotly()` understands the `geom_gla_*()` marks |
@@ -70,8 +72,11 @@ to move. The list below is what to move with.
 
 ## gglaplot's example, both ways
 
-gglaplot's README drew the gender pay gap for London and the UK. As written,
-it runs:
+gglaplot's README drew the gender pay gap for London and the UK. As written
+it runs, with a warning from ggplot2, which has asked for `linewidth` in
+place of `size` on a line since 3.4. Here it is with that change made, the
+theme added to the plot rather than set for the session, the labels from
+`label_percent()` and a tick every two years:
 
 ```{r old, fig.height = 4.4}
 pal <- gla_pal(gla_theme = "default", palette_type = "highlight", n = c(1, 1))

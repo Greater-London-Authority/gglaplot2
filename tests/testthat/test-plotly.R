@@ -117,6 +117,17 @@ test_that("gla_plotly puts back the chrome and the stepped legend", {
   footer <- x$layout$annotations[[length(x$layout$annotations)]]$text
   expect_match(footer, "<b>Source:</b> Demo")
   expect_match(footer, "<b>Note:</b> Made up")
+  based <- ggplot(gla_yearly, aes(year, average, colour = series)) + geom_gla_line() +
+    scale_colour_gla() + gla_labs(title = "Lines", source = "Demo", base = "all adults") +
+    theme_gla()
+  layout <- plotly::plotly_build(gla_plotly(based))$x$layout
+  expect_match(layout$annotations[[length(layout$annotations)]]$text, "<b>Base:</b> all adults")
+  # a caption given as several strings keeps every line
+  typed <- ggplot(gla_yearly, aes(year, average, colour = series)) + geom_gla_line() +
+    labs(caption = c("Source: Demo", "Base: all adults")) + theme_gla()
+  layout <- plotly::plotly_build(gla_plotly(typed))$x$layout
+  expect_match(layout$annotations[[length(layout$annotations)]]$text,
+               "<b>Source:</b> Demo<br><b>Base:</b> all adults")
   # a chart with no stepped scale gets no legend traces added
   p <- ggplot(gla_yearly, aes(year, average, colour = series)) + geom_gla_line() +
     scale_colour_gla() + gla_labs(title = "Lines") + theme_gla()
@@ -148,7 +159,7 @@ test_that("gla_plotly keeps what ggplotly drops from the theme and the marks", {
   expect_match(rule$line$dash, "^[0-9]+px,[0-9]+px$")
   labels <- vapply(x$layout$annotations, function(a) a$text, character(1))
   average <- x$layout$annotations[[match("Average", labels)]]
-  expect_equal(average$xref, "paper")
+  expect_equal(average$xref, "x domain")
   expect_equal(average$xanchor, "right")
   expect_false(x$layout$showlegend)
   expect_true(all(vapply(x$data, function(t) !is.null(t$type), logical(1))))
@@ -382,8 +393,12 @@ test_that("the title block clears the top edge by the cap height of its first li
   p <- ggplot(gla_yearly, aes(year, average, colour = series)) + geom_gla_line() +
     scale_colour_gla() + theme_gla()
   pad <- function(...) plotly::plotly_build(gla_plotly(p + gla_labs(...)))$x$layout$title$pad$t
-  expect_equal(pad(title = "T"), 16 + round(0.72 * gla_type()$title$size))
   expect_equal(pad(eyebrow = "E", title = "T"), 16 + round(0.72 * gla_type()$eyebrow$size))
+  # plotly lowers a title of one line by 0.7 of the title's size, which the
+  # pad gives back
+  title <- gla_type()$title$size
+  expect_equal(pad(title = "T"), 16 + round(0.72 * title) - 0.7 * title)
+  expect_equal(pad(subtitle = "S"), 16 + round(0.72 * gla_type()$subtitle$size) - 0.7 * title)
 })
 
 test_that("a map's hover label holds across facets, shared fills and the caller's own text", {
@@ -481,8 +496,9 @@ test_that("a faceted chart's labels and hover are read through each panel's own 
                        scale_colour_gla() + theme_gla(legend = "none"))
   axes <- grep("^[xy]axis", names(wrap$x$layout), value = TRUE)
   expect_setequal(axes, c("xaxis", "xaxis2", "xaxis3", "yaxis"))
+  # a reference line's label sits at the edge of its own panel
   expect_equal(refs(wrap), c("Variable A x y", "Variable B x2 y", "Variable C x3 y",
-                             "Target paper y", "Target paper y", "Target paper y"))
+                             "Target x domain y", "Target x2 domain y", "Target x3 domain y"))
   rows <- gla_plotly(ggplot(gla_monthly, aes(month, value, colour = series)) +
                        geom_gla_line() + geom_gla_endlabel(aes(label = series)) +
                        facet_gla_rows(vars(series)) + scale_colour_gla() +
@@ -591,4 +607,143 @@ test_that("the washes and rules of a chart take no pointer, its data does", {
   hover <- vapply(traces, function(t) t$hoverinfo %||% "", character(1))
   expect_true(all(hover[!named] == "skip"))
   expect_true(all(hover[named] == "text"))
+})
+
+text_traces <- function(p, convert = gla_plotly) {
+  Filter(function(t) grepl("text", t$mode %||% ""), plotly::plotly_build(convert(p))$x$data)
+}
+
+test_that("a text layer keeps its side of the point, its stand off and its face", {
+  skip_if_not_installed("plotly")
+  d <- data.frame(answer = factor(c("A", "B", "C")), value = c(10, 40, 20))
+  # past the end of a horizontal bar, in bold
+  bars <- text_traces(ggplot(d, aes(value, answer)) + geom_gla_col() +
+                        geom_gla_text(aes(label = value), hjust = -0.2, fontface = "bold") +
+                        theme_gla())
+  expect_length(bars, 1)
+  expect_equal(bars[[1]]$textposition, "middle right")
+  expect_equal(as.character(bars[[1]]$text), c("<b>10</b>", "<b>40</b>", "<b>20</b>"))
+  expect_equal(bars[[1]]$mode, "markers+text")
+  expect_equal(bars[[1]]$marker$opacity, 0)
+  expect_true(all(bars[[1]]$marker$size > 0))
+  # above a column
+  cols <- text_traces(ggplot(d, aes(answer, value)) + geom_gla_col() +
+                        geom_gla_text(aes(label = value), vjust = -0.5) + theme_gla())
+  expect_equal(cols[[1]]$textposition, "top center")
+  expect_equal(as.character(cols[[1]]$text), c("10", "40", "20"))
+  # the same under a flipped chart
+  flipped <- text_traces(ggplot(d, aes(answer, value)) + geom_gla_col() +
+                           geom_gla_text(aes(label = value), hjust = -0.2) + coord_flip() +
+                           theme_gla())
+  expect_equal(flipped[[1]]$textposition, "middle right")
+  # a justification mapped from the data sets each label on its own side
+  dots <- text_traces(ggplot(d, aes(value, answer)) + geom_gla_marker() +
+                        geom_gla_text(aes(label = value,
+                                          hjust = ifelse(value > 30, 1.3, -0.3))) +
+                        theme_gla())
+  expect_equal(as.character(dots[[1]]$textposition),
+               c("middle right", "middle left", "middle right"))
+  # a centred label is left on its point with no marker under it
+  centred <- text_traces(ggplot(d, aes(value, answer)) + geom_gla_marker() +
+                           geom_gla_text(aes(label = value)) + theme_gla())
+  expect_equal(centred[[1]]$textposition, "middle center")
+  expect_equal(centred[[1]]$mode, "text")
+  # a corner and an italic face
+  corner <- text_traces(ggplot(d, aes(value, answer)) + geom_gla_marker() +
+                          geom_gla_text(aes(label = value), hjust = "left", vjust = 1,
+                                        fontface = "italic") + theme_gla())
+  expect_equal(corner[[1]]$textposition, "bottom right")
+  expect_equal(as.character(corner[[1]]$text)[1], "<i>10</i>")
+  # a text turned on end is set on the side its angle puts it
+  turned <- text_traces(ggplot(d, aes(answer, value)) + geom_gla_col() +
+                          geom_gla_text(aes(label = value), angle = 90, hjust = -0.2) +
+                          theme_gla())
+  expect_equal(turned[[1]]$textposition, "top center")
+  # ggplotly() on its own sets the layer the same way
+  plain <- text_traces(ggplot(d, aes(value, answer)) + geom_gla_col() +
+                         geom_gla_text(aes(label = value), hjust = -0.2) + theme_gla(),
+                       convert = plotly::ggplotly)
+  expect_equal(plain[[1]]$textposition, "middle right")
+})
+
+test_that("each text layer is set from its own rows", {
+  skip_if_not_installed("plotly")
+  d <- data.frame(answer = factor(c("A", "B", "C")), value = c(10, 40, 20))
+  # two layers with the same labels, set differently
+  two <- text_traces(ggplot(d, aes(value, answer)) + geom_gla_col() +
+                       geom_gla_text(aes(label = value), hjust = 1.2, fontface = "bold") +
+                       geom_gla_text(aes(label = value, x = 0), hjust = -0.2) + theme_gla())
+  expect_length(two, 2)
+  expect_equal(two[[1]]$textposition, "middle left")
+  expect_equal(as.character(two[[1]]$text)[1], "<b>10</b>")
+  expect_equal(two[[2]]$textposition, "middle right")
+  expect_equal(as.character(two[[2]]$text), c("10", "40", "20"))
+  # text that is not a house text layer is as ggplotly() gives it
+  mixed <- text_traces(ggplot(d, aes(value, answer)) + geom_gla_col() +
+                         geom_gla_text(aes(label = value), hjust = -0.2) +
+                         annotate("text", x = 40, y = 0.6, label = "10", hjust = 1,
+                                  fontface = "italic") + theme_gla())
+  expect_equal(mixed[[1]]$textposition, "middle right")
+  expect_null(mixed[[2]]$textposition)
+  expect_equal(as.character(mixed[[2]]$text), "10")
+  expect_equal(mixed[[2]]$mode, "text")
+  # a missing label and one on two lines do not unset the rest
+  odd <- text_traces(ggplot(data.frame(x = 1:3, y = 1:3, lab = c("a", NA, "two\nlines")),
+                            aes(x, y)) + geom_gla_marker() +
+                       geom_gla_text(aes(label = lab), vjust = -0.5, fontface = "bold") +
+                       theme_gla())
+  expect_equal(odd[[1]]$textposition, "top center")
+  expect_equal(as.character(odd[[1]]$text)[1], "<b>a</b>")
+  expect_true(is.na(odd[[1]]$text[2]))
+  expect_match(as.character(odd[[1]]$text)[3], "^<b>two.*lines</b>$")
+  # the same label at the same place in two panels, pushed opposite ways
+  f <- data.frame(g = c("x", "y"), x = 1, y = 1, lab = "5", h = c(-0.5, 1.5))
+  panels <- text_traces(ggplot(f, aes(x, y)) + geom_gla_marker() +
+                          geom_gla_text(aes(label = lab, hjust = h)) + facet_wrap(~g) +
+                          theme_gla())
+  sides <- vapply(panels, function(t) t$textposition, character(1))
+  names(sides) <- vapply(panels, function(t) t$xaxis %||% "x", character(1))
+  expect_equal(unname(sides[["x"]]), "middle right")
+  expect_equal(unname(sides[["x2"]]), "middle left")
+})
+
+test_that("a label that stands off leaves the pointer to the marks", {
+  skip_if_not_installed("plotly")
+  p <- ggplot(gla_yearly, aes(year, average, colour = series)) + geom_gla_line() +
+    geom_gla_text(aes(label = paste(series, "reached its peak")), where = "max",
+                  stat = "gla_end", hjust = -0.3) +
+    scale_colour_gla() + theme_gla()
+  traces <- plotly::plotly_build(gla_plotly(p))$x$data
+  labels <- Filter(function(t) grepl("text", t$mode %||% ""), traces)
+  expect_length(labels, 3)
+  expect_true(all(vapply(labels, function(t) identical(t$hoverinfo, "skip"), logical(1))))
+  expect_false(any(vapply(labels, function(t) isTRUE(t$showlegend), logical(1))))
+  lines <- Filter(function(t) identical(t$mode, "lines"), traces)
+  expect_true(all(vapply(lines, function(t) identical(t$hoverinfo, "text"), logical(1))))
+  # a label on its point keeps the hover it had
+  d <- data.frame(answer = factor(c("A", "B")), value = c(10, 40))
+  on <- text_traces(ggplot(d, aes(value, answer)) + geom_gla_marker() +
+                      geom_gla_text(aes(label = value)) + theme_gla())
+  expect_equal(on[[1]]$hoverinfo, "text")
+})
+
+test_that("the stand off of a text is the push its justification gives it", {
+  rows <- data.frame(label = c("10", "1,000", "two\nlines"), hjust = c(-0.5, 0.5, -1),
+                     vjust = c(0.5, 2, 0.5), size = 14 * 72 / 96 / ggplot2::.pt,
+                     fontface = c(2, 1, 3))
+  set <- text_setting(rows)
+  expect_equal(set$side, c("middle right", "bottom center", "middle right"))
+  # half the width of two characters at 14px, one line at 14px, then the
+  # width of the longer of two lines
+  expect_equal(set$standoff, c(0.5 * 2 * 0.55 * 14, 14, 5 * 0.55 * 14))
+  expect_equal(set$open, c("<b>", "", "<i>"))
+  # justification as ggplot2 also takes it: by name, or a number in a string
+  named <- text_setting(data.frame(label = "a", hjust = c("left", "right", "0", "inward"),
+                                   vjust = c("top", "bottom", "0.5", "outward")))
+  expect_equal(named$side, c("bottom right", "top left", "middle right", "middle center"))
+  # a quarter turn carries the push round with it
+  turned <- text_setting(data.frame(label = "ab", hjust = -1, vjust = 0.5, angle = 90,
+                                    size = 14 * 72 / 96 / ggplot2::.pt))
+  expect_equal(turned$side, "top center")
+  expect_equal(turned$standoff, 2 * 0.55 * 14)
 })

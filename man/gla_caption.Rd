@@ -4,7 +4,7 @@
 \alias{gla_caption}
 \title{The chart footer as caption text}
 \usage{
-gla_caption(source = NULL, note = NULL, byline = NULL)
+gla_caption(source = NULL, note = NULL, byline = NULL, base = NULL)
 }
 \arguments{
 \item{source}{Where the data came from.}
@@ -12,14 +12,18 @@ gla_caption(source = NULL, note = NULL, byline = NULL)
 \item{note}{A footnote.}
 
 \item{byline}{Who made the chart, e.g. \code{"GLA City Intelligence"}.}
+
+\item{base}{Who the figures are based on, for a survey chart, e.g.
+\code{"those who answered (1,204)"}.}
 }
 \value{
 A single string, empty if nothing was given.
 }
 \description{
 One line each, in the web charts' order: byline, then \verb{Source:}, then
-\verb{Note:}. Empty parts are left out.
+\verb{Note:}, with a survey chart's \verb{Base:} last. Empty parts are left out.
 }
 \examples{
 gla_caption(source = "ONS", note = "Provisional", byline = "GLA City Intelligence")
+gla_caption(source = "Survey of Londoners", base = "those who answered (1,204)")
 }

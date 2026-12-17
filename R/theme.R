@@ -56,6 +56,13 @@ theme_gla <- function(base_size = 14, base_family = gla_font(), theme = gla_mode
                       gridlines = c("y", "x", "both", "none"),
                       legend = c("top", "right", "bottom", "none"),
                       axis_titles = c("x", "y", "both", "none"), ...) {
+  # the theme's own element, registered again if a reset has cleared it
+  ensure_gla_theme_elements()
+  # no family asked for and none to draw Inter with: the device's sans,
+  # noted in the theme so that saving through ragg or svglite can put
+  # Inter back
+  fell_back <- missing(base_family) && !nzchar(base_family) &&
+    !identical(getOption("gglaplot2.font", "auto"), "sans")
   dots <- list(...)
   if (is.character(base_size)) {
     # gglaplot's first argument was the theme name
@@ -78,15 +85,7 @@ theme_gla <- function(base_size = 14, base_family = gla_font(), theme = gla_mode
   # roles in points, scaled from the tick role
   pt <- function(role) px_pt(base_size * roles[[role]]$size / roles$tick$size)
   lh <- function(role) roles[[role]]$line_height
-  # the family for a weight: a named Inter variant when it can be drawn,
-  # else the base family with a face
-  fam <- function(weight) {
-    if (nzchar(base_family) && grepl("^Inter", base_family)) {
-      f <- gla_font(weight)
-      if (nzchar(f)) return(list(family = f, face = "plain"))
-    }
-    list(family = base_family, face = if (weight %in% c("semibold", "bold")) "bold" else "plain")
-  }
+  fam <- function(weight) weight_font(weight, base_family)
   title <- fam(roles$title$weight)
   eyebrow <- fam(roles$eyebrow$weight)
   axis_title <- fam(roles$axis_title$weight)
@@ -156,9 +155,10 @@ theme_gla <- function(base_size = 14, base_family = gla_font(), theme = gla_mode
       geom = ggplot2::element_geom(
         ink = ct$label, paper = ct$surface, accent = ct$primary,
         linewidth = px(2), borderwidth = px(1), linetype = 1, bordertype = 1,
-        family = label$family, fontsize = px_pt(roles$label$size),
+        family = label$family, fontsize = pt("label"),
         pointsize = 1.5, pointshape = 19
-      )
+      ),
+      gglaplot2.fallback = fell_back
     ) +
     do.call(ggplot2::theme, c(
       list(),
@@ -174,6 +174,9 @@ theme_gla <- function(base_size = 14, base_family = gla_font(), theme = gla_mode
 #' right.
 #'
 #' @inheritParams theme_gla
+#' @param legend Where the legend goes: `"right"`, `"top"`, `"bottom"` or
+#'   `"none"`. The key of a stepped scale, [guide_gla_bins()], stays on
+#'   the right whichever side is given, and `"none"` removes it.
 #' @return A ggplot2 theme.
 #' @examples
 #' library(ggplot2)
@@ -185,8 +188,16 @@ theme_gla_map <- function(base_size = 14, base_family = gla_font(), theme = gla_
                           legend = c("right", "top", "bottom", "none")) {
   theme <- match_mode(theme)
   legend <- match.arg(legend)
-  theme_gla(base_size, base_family, theme, gridlines = "none", legend = legend,
-            axis_titles = "none") +
+  # the family is passed on only when one was given, so theme_gla() knows
+  # whether it was asked for
+  base <- if (missing(base_family)) {
+    theme_gla(base_size, theme = theme, gridlines = "none", legend = legend,
+              axis_titles = "none")
+  } else {
+    theme_gla(base_size, base_family, theme, gridlines = "none", legend = legend,
+              axis_titles = "none")
+  }
+  base +
     ggplot2::theme(
       axis.text = ggplot2::element_blank(),
       axis.text.x = ggplot2::element_blank(),
@@ -201,10 +212,23 @@ theme_gla_map <- function(base_size = 14, base_family = gla_font(), theme = gla_
 #' Four breaks on the value axis
 #'
 #' The web charts ask for four ticks on the value axis, which keeps the
-#' gridlines to three, four or five. This is `scales::breaks_extended(4)`
-#' under a name that says why.
+#' gridlines to three, four or five. Without an `accuracy` this is
+#' `scales::breaks_extended(4)` under a name that says why.
+#'
+#' On an axis of whole counts that runs from 0 to 2 the four ticks fall on
+#' the halves, and labels to whole numbers then print 0, 0, 1, 2, 2. Give
+#' `accuracy` the smallest step the labels tell apart and the breaks keep
+#' to multiples of it: the same breaks where they already are, otherwise
+#' about as many drawn from the multiples the axis holds. An axis that
+#' holds fewer than two multiples is finer than the accuracy, and its
+#' breaks are left as they are.
 #'
 #' @param n Breaks to aim for.
+#' @param accuracy The smallest step the axis labels tell apart, in the
+#'   units of the data: `1` for whole numbers. Where the labels rescale the
+#'   data it is the step before rescaling, so `0.01` for proportions
+#'   labelled as whole per cents by [label_gla_percent()]. `NULL`, the
+#'   default, keeps every break.
 #' @return A breaks function for a continuous scale.
 #' @examples
 #' library(ggplot2)
@@ -212,7 +236,52 @@ theme_gla_map <- function(base_size = 14, base_family = gla_font(), theme = gla_
 #'   geom_gla_line() +
 #'   scale_y_continuous(breaks = gla_breaks()) +
 #'   theme_gla()
+#'
+#' # whole numbers only on a short count axis
+#' gla_breaks()(c(0, 2))
+#' gla_breaks(accuracy = 1)(c(0, 2))
 #' @export
-gla_breaks <- function(n = 4) {
-  scales::breaks_extended(n = n)
+gla_breaks <- function(n = 4, accuracy = NULL) {
+  breaks <- scales::breaks_extended(n = n)
+  if (is.null(accuracy)) {
+    return(breaks)
+  }
+  if (!is.numeric(accuracy) || length(accuracy) != 1 || !is.finite(accuracy) || accuracy <= 0) {
+    stop("`accuracy` must be one number above 0, such as 1 or 0.1.", call. = FALSE)
+  }
+  aim <- n
+  # `n` is an argument so a scale's `n.breaks` reaches it, as it reaches
+  # the breaks with no accuracy
+  function(x, n = aim) {
+    out <- scales::breaks_extended(n = n)(x)
+    limits <- suppressWarnings(range(x, na.rm = TRUE))
+    if (!all(is.finite(limits)) || limits[1] == limits[2]) {
+      return(out)
+    }
+    # in steps of the accuracy, where a multiple of it is a whole number
+    whole <- function(v) abs(v - round(v)) <= 1e-8 * pmax(1, abs(v))
+    if (all(whole(out / accuracy))) {
+      return(out)
+    }
+    first <- ceiling(limits[1] / accuracy - 1e-8)
+    last <- floor(limits[2] / accuracy + 1e-8)
+    held <- last - first + 1
+    if (held < 2) {
+      return(out)
+    }
+    if (held <= n + 1) {
+      return(seq(first, last) * accuracy)
+    }
+    # the nice steps that are whole at every size: 2.5 is left out
+    steps <- scales::breaks_extended(n = n, Q = c(1, 5, 2, 4, 3))(limits / accuracy)
+    steps <- round(steps[whole(steps)])
+    if (sum(steps >= first & steps <= last) >= 2 && length(steps) <= n + 2) {
+      return(steps * accuracy)
+    }
+    # failing that, every second, fifth or tenth multiple, counted from 0
+    by <- held / (n + 1)
+    by <- c(1, 2, 5, 10)[findInterval(by / 10^floor(log10(by)), c(1, 2, 5, 10),
+                                      left.open = TRUE) + 1] * 10^floor(log10(by))
+    seq(ceiling(first / by) * by, last, by = by) * accuracy
+  }
 }

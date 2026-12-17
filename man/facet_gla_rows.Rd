@@ -13,7 +13,9 @@ formula.}
 \item{scales}{Which scales vary between panels: \code{"free_y"} (the
 default), \code{"fixed"}, \code{"free_x"} or \code{"free"}.}
 
-\item{...}{Passed on to \code{\link[ggplot2:facet_wrap]{ggplot2::facet_wrap()}}.}
+\item{...}{Passed on to \code{\link[ggplot2:facet_wrap]{ggplot2::facet_wrap()}}, other than \code{ncol} and
+\code{axes}, which this layout fixes. An \code{nrow} has to leave a row for
+every panel.}
 }
 \value{
 A facet specification to add to a plot.

@@ -6,15 +6,19 @@
 #' through [gla_caption()]. The eyebrow is a short label above the title,
 #' the series or the place the chart is about; [theme_gla()] draws it in
 #' the eyebrow role, and the `Source:` and `Note:` labels in bold, as the
-#' web footer does. `alt` is the short text alternative; see
-#' [gla_describe()] for one written from the plot.
+#' web footer does. A survey chart also says who was asked: `base` adds a
+#' `Base:` line under the note, set the same way. `alt` is the short text
+#' alternative; see [gla_describe()] for one written from the plot.
 #'
 #' @param title,subtitle,alt As in [ggplot2::labs()].
 #' @param eyebrow A short label drawn above the title.
 #' @param source Where the data came from.
 #' @param note A footnote.
 #' @param byline Who made the chart, e.g. `"GLA City Intelligence"`.
-#' @param ... Other labels passed to [ggplot2::labs()].
+#' @param base Who the figures are based on, for a survey chart, e.g.
+#'   `"those who answered (1,204)"`.
+#' @param ... Other labels passed to [ggplot2::labs()]. A `caption` is the
+#'   footer written out, in place of `source`, `note`, `byline` and `base`.
 #' @return A labels object to add to a plot.
 #' @examples
 #' library(ggplot2)
@@ -30,34 +34,51 @@
 #'   theme_gla()
 #' @export
 gla_labs <- function(title = ggplot2::waiver(), subtitle = ggplot2::waiver(), source = NULL,
-                     note = NULL, byline = NULL, eyebrow = NULL, alt = ggplot2::waiver(), ...) {
+                     note = NULL, byline = NULL, eyebrow = NULL, alt = ggplot2::waiver(),
+                     base = NULL, ...) {
   if (!is.null(eyebrow)) {
     if (is.null(title) || inherits(title, "waiver")) title <- ""
     title <- structure(title, eyebrow = eyebrow)
   }
-  caption <- gla_caption(source = source, note = note, byline = byline)
-  ggplot2::labs(title = title, subtitle = subtitle, alt = alt,
-                caption = if (nzchar(caption)) caption else ggplot2::waiver(), ...)
+  caption <- gla_caption(source = source, note = note, byline = byline, base = base)
+  other <- list(...)
+  written <- other[["caption"]]
+  if (nzchar(caption)) {
+    # a caption written out is the caller's footer whole; a NULL or a
+    # waiver is no caption, and leaves the footer to its parts
+    if (!is.null(written) && !inherits(written, "waiver")) {
+      stop("Give the footer as `source`, `note`, `byline` and `base`, or as a `caption` ",
+           "written out, not both.", call. = FALSE)
+    }
+    other$caption <- caption
+  }
+  rlang::exec(ggplot2::labs, title = title, subtitle = subtitle, alt = alt, !!!other)
 }
 
 #' The chart footer as caption text
 #'
 #' One line each, in the web charts' order: byline, then `Source:`, then
-#' `Note:`. Empty parts are left out.
+#' `Note:`, with a survey chart's `Base:` last. Empty parts are left out.
 #'
 #' @inheritParams gla_labs
 #' @return A single string, empty if nothing was given.
 #' @examples
 #' gla_caption(source = "ONS", note = "Provisional", byline = "GLA City Intelligence")
+#' gla_caption(source = "Survey of Londoners", base = "those who answered (1,204)")
 #' @export
-gla_caption <- function(source = NULL, note = NULL, byline = NULL) {
-  parts <- c(
-    byline,
-    if (!is.null(source)) paste0("Source: ", source),
-    if (!is.null(note)) paste0("Note: ", note)
-  )
+gla_caption <- function(source = NULL, note = NULL, byline = NULL, base = NULL) {
+  # a part, or one string of a part, that is missing or empty is not given
+  line <- function(part, label = "") {
+    part <- part[!is.na(part) & nzchar(part)]
+    if (length(part)) paste0(label, part)
+  }
+  parts <- c(line(byline), line(source, "Source: "), line(note, "Note: "), line(base, "Base: "))
   paste(parts, collapse = "\n")
 }
+
+# the footer lines that open with a label set in bold, as a pattern that
+# matches the label and its colon at the start of a line
+footer_label <- "^(Source|Note|Base):"
 
 #' Describe a chart in a sentence
 #'

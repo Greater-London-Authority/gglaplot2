@@ -22,7 +22,9 @@ bundled with the package; see \code{\link[=gla_font]{gla_font()}} for when it is
 for a chart on an inverse surface, not a dark-mode device setting.
 Defaults to the mode set by \code{\link[=gla_mode]{gla_mode()}}.}
 
-\item{legend}{Legend position: \code{"top"}, \code{"right"}, \code{"bottom"} or \code{"none"}.}
+\item{legend}{Where the legend goes: \code{"right"}, \code{"top"}, \code{"bottom"} or
+\code{"none"}. The key of a stepped scale, \code{\link[=guide_gla_bins]{guide_gla_bins()}}, stays on
+the right whichever side is given, and \code{"none"} removes it.}
 }
 \value{
 A ggplot2 theme.

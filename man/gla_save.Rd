@@ -30,7 +30,9 @@ to the mode set by \code{\link[=gla_mode]{gla_mode()}}.}
 
 \item{web_fonts}{Whether an SVG declares Inter as a web font.}
 
-\item{...}{Passed to \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}.}
+\item{...}{Passed to \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}. \code{dpi} and \code{units} are set by
+\code{scale} and the size in pixels, and cannot be given. A \code{bg} is the
+device's background, behind the surface the theme draws.}
 }
 \value{
 The filename, invisibly.
@@ -43,6 +45,15 @@ is installed so the bundled Inter is used. Any size in pixels works; the
 type sizes stay the design system's whatever the scale.
 }
 \details{
+\code{\link[=theme_gla]{theme_gla()}} picks its typeface when it is called, and with no device
+open it cannot tell that ragg or svglite will do the drawing, so it
+falls back to the device's sans. A chart built that way is saved in
+Inter all the same: a PNG, JPEG or TIFF drawn by ragg and an SVG drawn
+by svglite take the Inter weight of each role, wherever the theme's
+text is still as the fall back left it. A theme given a \code{base_family},
+a theme built under \code{options(gglaplot2.font = "sans")} and a save made
+under that option keep the typeface they have.
+
 An SVG, written through svglite, declares Inter as a web font from the
 Fontsource CDN, so it reads in the typeface in a browser or a document
 on a machine without Inter installed. \code{web_fonts = FALSE} leaves that

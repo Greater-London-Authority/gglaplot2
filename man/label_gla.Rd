@@ -19,7 +19,14 @@ label_gla_number(
 
 label_gla_percent(accuracy = 1, scale = 100, ...)
 
-label_gla_pounds(accuracy = NULL, scale = 1, suffix = "", short = FALSE, ...)
+label_gla_pounds(
+  accuracy = NULL,
+  scale = 1,
+  suffix = "",
+  short = FALSE,
+  prefix = "£",
+  ...
+)
 
 label_gla_date(format = "\%e \%B \%Y")
 }
@@ -54,7 +61,24 @@ arguments through \code{...}.
 \code{NULL}, which picks the fewest that keep the breaks apart. With
 \code{short = TRUE} a thousand and up is cut to \code{k}, \code{m} and \code{bn}, the way a
 UK reader abbreviates, to one decimal where it says something: \verb{45k},
-\verb{350m}, \verb{1.2bn}.
+\verb{350m}, \verb{1.2bn}. The values of one call are rounded to the same place,
+and to more than one decimal in two cases only:
+\itemize{
+\item Three or more evenly spaced values, as the breaks of an axis are, take
+the decimals they have. Breaks 250 apart read \verb{1k}, \verb{1.25k}, \verb{1.5k}
+and not \verb{1k}, \verb{1.2k}, \verb{1.5k}.
+\item A value that is not zero does not print as \code{0}. The values of the call
+take the fewest decimals at which the smallest of them shows, three at
+the most: \code{0.02} beside \code{0.04} reads as written, not \code{0} twice, and a
+log axis \code{0.001}, \code{0.01}, \code{0.1}, \code{1}. A value too small to show in
+three decimals prints as \code{0}.
+}
+
+Every other value keeps to one decimal, so two that round alike print
+alike (1,234 beside 1,236 is \verb{1.2k} twice) and a bar of 1,250 reads
+\verb{1.2k} unless its neighbours are evenly spaced with it. Set \code{accuracy}
+to fix the decimals whatever the values. A value that rounds up to the
+next unit is written in it, 999,950 as \verb{1m}.
 
 \code{label_gla_percent()} expects fractions, as the web charts do, so \code{0.05}
 is \verb{5\%}; pass \code{scale = 1} for data already in percentage points. The web
@@ -62,7 +86,10 @@ axes round to whole percentages and their tooltips to one decimal, which
 is \code{accuracy = 1} and \code{accuracy = 0.1}.
 
 \code{label_gla_pounds()} is \code{label_gla_number()} with \verb{£} in front, so
-\code{label_gla_pounds(short = TRUE)} writes \verb{£1.2bn}.
+\code{label_gla_pounds(short = TRUE)} writes \verb{£1.2bn}; \code{prefix} puts another
+currency there. Where one of the two cases above gives a short label
+more than one decimal, amounts under a thousand all show them, so pence
+read \verb{£0.00}, \verb{£0.25}, \verb{£0.50} and not \verb{£0.5}.
 
 \code{label_gla_date()} writes the day, month and year in full, as the web
 tooltips do. An axis usually wants less: \code{"\%Y"} or \code{"\%b \%Y"}.

@@ -18,7 +18,9 @@
 #' @param plot A plotly object, from `plotly::plot_ly()` or
 #'   `plotly::ggplotly()`.
 #' @param gla_theme `"default"` or `"inverse"`.
-#' @param x_axis_title,y_axis_title Show the axis titles.
+#' @param x_axis_title,y_axis_title Show the axis titles. The titles of a
+#'   faceted chart's axes, which `plotly::ggplotly()` draws as annotations,
+#'   are kept unless `FALSE` is given.
 #' @param xgridlines Draw gridlines on the x axis as well.
 #' @param legend Show the legend, at the top left.
 #' @param base_size The tick size in pixels.
@@ -44,9 +46,13 @@ NULL
 ggla_plotly_settings <- function(plot, gla_theme = "default", x_axis_title = FALSE,
                                  y_axis_title = FALSE, xgridlines = FALSE, legend = TRUE,
                                  base_size = 14, ...) {
-  plot <- ggla_plotly_layout(plot, gla_theme = gla_theme, x_axis_title = x_axis_title,
-                             y_axis_title = y_axis_title, xgridlines = xgridlines,
-                             legend = legend, base_size = base_size, ...)
+  # an axis title argument is passed on only when it was given: left out,
+  # it keeps the axis titles of a faceted chart
+  args <- list(plot, gla_theme = gla_theme, xgridlines = xgridlines, legend = legend,
+               base_size = base_size, ...)
+  if (!missing(x_axis_title)) args$x_axis_title <- x_axis_title
+  if (!missing(y_axis_title)) args$y_axis_title <- y_axis_title
+  plot <- do.call(ggla_plotly_layout, args)
   plot <- ggla_plotly_style(plot, gla_theme = gla_theme, base_size = base_size)
   ggla_plotly_config(plot)
 }
@@ -57,6 +63,7 @@ ggla_plotly_layout <- function(plot, gla_theme = "default", x_axis_title = FALSE
                                y_axis_title = FALSE, xgridlines = FALSE, legend = TRUE,
                                base_size = 14, annotations = NULL, ...) {
   rlang::check_installed("plotly", "for the plotly helpers")
+  asked <- c(x = !missing(x_axis_title), y = !missing(y_axis_title))
   theme <- compat_theme(gla_theme)
   ct <- chart_tokens(theme)
   roles <- gla_type()
@@ -81,14 +88,36 @@ ggla_plotly_layout <- function(plot, gla_theme = "default", x_axis_title = FALSE
     plot_bgcolor = ct$surface, paper_bgcolor = ct$surface,
     font = font(ct$text, "tick"),
     title = list(font = font(ct$text, "title"), x = 0, xref = "container", xanchor = "left"),
-    xaxis = axis(xgridlines), yaxis = axis(TRUE),
     legend = list(bgcolor = ct$surface, bordercolor = "transparent", borderwidth = 0,
                   x = 0, y = 1, orientation = "h", xanchor = "left", yanchor = "bottom",
                   font = font(ct$label, "label")),
     showlegend = legend
   )
-  if (!x_axis_title) plot <- plotly::layout(plot, xaxis = list(title = list(text = NULL)))
-  if (!y_axis_title) plot <- plotly::layout(plot, yaxis = list(title = list(text = NULL)))
+  # every axis the chart has: a faceted chart from ggplotly() has one for
+  # each column and row of panels, and its strips and axis titles are
+  # annotations
+  axes <- union(c("xaxis", "yaxis"), grep("^[xy]axis", names(plot$x$layout), value = TRUE))
+  for (key in axes) {
+    across <- startsWith(key, "x")
+    style <- axis(if (across) xgridlines else TRUE)
+    # a NULL kept in the list is what takes the text off as the layout is built
+    if (!(if (across) x_axis_title else y_axis_title)) style$title["text"] <- list(NULL)
+    plot <- do.call(plotly::layout, c(list(plot), stats::setNames(list(style), key)))
+  }
+  shown <- lapply(plot$x$layout$annotations, function(a) {
+    if (!identical(a$xref, "paper") || !identical(a$yref, "paper")) return(a)
+    if (!identical(a$annotationType, "axis")) {
+      a$font <- font(ct$text, "label")
+      return(a)
+    }
+    # an axis title, which stays unless the caller turned the titles off
+    upright <- is.null(a$textangle) || a$textangle == 0
+    off <- !(if (upright) x_axis_title else y_axis_title)
+    if (off && asked[[if (upright) "x" else "y"]]) return(NULL)
+    a$font <- font(ct$text_muted, "axis_title")
+    a
+  })
+  plot$x$layout$annotations <- Filter(Negate(is.null), shown)
   if (!is.null(annotations)) {
     defaults <- list(arrowhead = 0, showarrow = TRUE, arrowcolor = ct$label, arrowwidth = 1,
                      bgcolor = ct$surface, bordercolor = ct$surface, borderpad = 0, borderwidth = 0)
@@ -158,14 +187,39 @@ to_basic.GeomGlaLine <- function(data, prestats_data, layout, params, p, ...) {
 to_basic.GeomGlaSf <- as_basic("GeomSf")
 #' @exportS3Method plotly::to_basic
 to_basic.GeomGlaDot <- as_basic("GeomPoint")
+# a hollow marker converts as a point, under a class of its own so its
+# edge is then set at the width the static chart draws: ggplot2 draws a
+# point's stroke at half its millimetres and ggplotly() at all of them
 #' @exportS3Method plotly::to_basic
-to_basic.GeomGlaMarker <- as_basic("GeomPoint")
+to_basic.GeomGlaMarker <- function(data, prestats_data, layout, params, p, ...) {
+  class(data) <- c("GeomPoint", class(data)[-1])
+  out <- plotly::to_basic(data, prestats_data, layout, params, p, ...)
+  class(out) <- c("GlaMarkerBasic", class(out))
+  out
+}
+#' @exportS3Method plotly::geom2trace
+geom2trace.GlaMarkerBasic <- function(data, params, p) {
+  trace <- NextMethod()
+  edge <- trace$marker$line$width
+  if (is.numeric(edge)) trace$marker$line$width <- edge / 2
+  trace
+}
 #' @exportS3Method plotly::to_basic
 to_basic.GeomGlaBar <- as_basic("GeomBar")
 #' @exportS3Method plotly::to_basic
 to_basic.GeomGlaArea <- as_basic("GeomArea")
+# a paired dot plot's connector converts as a segment in the context colour
+# the layer was given, which the static chart sets as the panel is drawn
 #' @exportS3Method plotly::to_basic
-to_basic.GeomGlaConnector <- as_basic("GeomSegment")
+to_basic.GeomGlaConnector <- function(data, prestats_data, layout, params, p, ...) {
+  if (!is.null(params$context) && nrow(data)) data$colour <- params$context
+  class(data) <- c("GeomSegment", class(data)[-1])
+  plotly::to_basic(data, prestats_data, layout, params, p, ...)
+}
+# gla_plotly() draws the connectors itself, as arrows that stop short of
+# the markers, and converts the layer under this class to leave it off
+#' @exportS3Method plotly::to_basic
+to_basic.GeomGlaArrowed <- as_basic("GeomBlank")
 #' @exportS3Method plotly::to_basic
 to_basic.GeomGlaTreemap <- as_basic("GeomRect")
 # a treemap's labels are placed as the tiles are drawn, which ggplotly()
@@ -176,8 +230,33 @@ to_basic.GeomGlaTreemapLabel <- function(data, prestats_data, layout, params, p,
   class(data) <- c(if (nrow(data)) "GeomText" else "GeomBlank", class(data)[-1])
   plotly::to_basic(data, prestats_data, layout, params, p, ...)
 }
+# a text layer converts as geom_text() does, under a class of its own so
+# each of its traces is then set from its own rows: its side of the point,
+# its stand off and its face (text_trace)
 #' @exportS3Method plotly::to_basic
-to_basic.GeomGlaText <- as_basic("GeomText")
+to_basic.GeomGlaText <- function(data, prestats_data, layout, params, p, ...) {
+  class(data) <- c("GeomText", class(data)[-1])
+  out <- plotly::to_basic(data, prestats_data, layout, params, p, ...)
+  class(out) <- c("GlaTextBasic", class(out))
+  out
+}
+#' @exportS3Method plotly::geom2trace
+geom2trace.GlaTextBasic <- function(data, params, p) {
+  text_trace(NextMethod(), data)
+}
+# under gla_plotly() a text layer on the chart's data converts the same
+# way and then carries its values to the hover label (text_values)
+#' @exportS3Method plotly::to_basic
+to_basic.GeomGlaTextData <- function(data, prestats_data, layout, params, p, ...) {
+  class(data) <- c("GeomGlaText", class(data)[-1])
+  out <- plotly::to_basic(data, prestats_data, layout, params, p, ...)
+  class(out) <- c("GlaTextData", class(out))
+  out
+}
+#' @exportS3Method plotly::geom2trace
+geom2trace.GlaTextData <- function(data, params, p) {
+  text_values(NextMethod(), data, params)
+}
 # an end label is placed by gla_plotly() as an annotation, off its point
 # and dodged from its neighbours; on its own ggplotly() leaves it off
 #' @exportS3Method plotly::to_basic

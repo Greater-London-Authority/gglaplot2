@@ -67,10 +67,26 @@ chart_tokens <- function(theme = "light") {
 #' @export
 gla_font <- function(weight = c("regular", "medium", "semibold", "bold")) {
   weight <- match.arg(weight)
-  family <- switch(weight, regular = "Inter", bold = "Inter", medium = "Inter Medium",
-                   semibold = "Inter SemiBold")
+  family <- inter_family(weight)
   if (!inter_available(family)) return("")
   family
+}
+
+# the bundled family for a weight, whether or not a device can draw it
+inter_family <- function(weight) {
+  switch(weight, regular = "Inter", bold = "Inter", medium = "Inter Medium",
+         semibold = "Inter SemiBold")
+}
+
+# the family and face a weight is set in: a named Inter variant when the
+# base family is Inter and it can be drawn (or `drawable` says the device
+# will draw it), else the base family with a face
+weight_font <- function(weight, base_family, drawable = FALSE) {
+  if (nzchar(base_family) && grepl("^Inter", base_family)) {
+    family <- if (drawable) inter_family(weight) else gla_font(weight)
+    if (nzchar(family)) return(list(family = family, face = "plain"))
+  }
+  list(family = base_family, face = if (weight %in% c("semibold", "bold")) "bold" else "plain")
 }
 
 # whether a family can be drawn on the device the user is likely to use

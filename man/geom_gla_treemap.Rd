@@ -84,9 +84,13 @@ together, with the categorical palette telling the groups apart.
 \details{
 Labels are drawn centred, the layout the web charts prefer, or at the
 top left with \code{label_position = "topleft"}. A tile too small for its
-label gets none: \code{min_label} is the share of the whole below which the
-label is dropped. The axes carry nothing and \code{\link[=theme_gla_map]{theme_gla_map()}} is the
-theme to use.
+label gets none: a label wider or taller than its tile at the size the
+chart is drawn is left out, and \code{min_label} is the share of the whole
+below which the label is dropped whatever its length. A long name can
+be broken over lines with \code{"\\n"} to fit a narrow tile. The labels are
+the theme's label size, so they follow \code{theme_gla_map(base_size = )},
+and a larger label fits fewer tiles. The axes carry nothing and
+\code{\link[=theme_gla_map]{theme_gla_map()}} is the theme to use.
 }
 \examples{
 library(ggplot2)

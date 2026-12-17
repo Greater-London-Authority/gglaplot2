@@ -45,7 +45,9 @@ ggplot(b) +
 `scale_fill_gla_b("diverging")` did four things without being asked:
 
 - Zero is a cut. Nothing straddles it, so every area is plainly a fall or a
-  rise.
+  rise. An area at exactly zero sits on the cut and is drawn with the
+  falls, as a value on any break is drawn in the bin that ends at it;
+  `right = FALSE` on the scale puts it with the rises.
 - The step is one size on both sides, taken from the range of the data the
   way ggplot2 picks axis breaks, and counted out from zero until the data
   is covered. Here the falls run to minus five and the rises to two, so

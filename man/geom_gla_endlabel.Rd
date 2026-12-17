@@ -84,7 +84,8 @@ rather than combining with them. This is most useful for helper functions
 that define both data and aesthetics and shouldn't inherit behaviour from
 the default plot specification, e.g. \code{\link[ggplot2:annotation_borders]{annotation_borders()}}.}
 
-\item{dx}{Gap between the point and the label, in pixels.}
+\item{dx}{Gap between the point and the label, in pixels: to the right
+of the point, or above it under \code{\link[ggplot2:coord_flip]{ggplot2::coord_flip()}}.}
 
 \item{dodge}{Push overlapping labels apart.}
 }
@@ -96,9 +97,18 @@ The web line charts finish each line with a hollow marker and the series
 name beside it, instead of a legend. \code{geom_gla_endpoint()} draws the
 marker and \code{geom_gla_endlabel()} the name, 8px to the right of the last
 point. Labels that would overlap are pushed apart vertically, each
-staying as close to its line as the others allow. Map the name to
+staying as close to its line as the others allow; labels that sit side
+by side are left alone, and more labels than the panel has room for
+close up to stay inside it. A point outside the panel, on a chart zoomed
+with \code{\link[ggplot2:coord_cartesian]{ggplot2::coord_cartesian()}}, has no label. Map the name to
 \code{label} and the series to \code{colour}, and leave room with
 \code{scale_x_*(expand = expansion(mult = c(0, 0.2)))} or a plot margin.
+}
+\details{
+Under \code{\link[ggplot2:coord_flip]{ggplot2::coord_flip()}} the lines run up the panel and the labels
+follow them: each sits above the end of its own line, centred on it,
+and labels that would overlap are pushed apart sideways, in the order
+of their lines. The same \code{expand} leaves the room, now above the lines.
 }
 \examples{
 library(ggplot2)

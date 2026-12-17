@@ -37,6 +37,13 @@ remotes::install_github("Greater-London-Authority/gglaplot2@main")
 Put the `options()` line in your `.Rprofile` and it holds for every
 session.
 
+On R 4.1, install S7 0.2.1 first. ggplot2 and this package both need S7,
+and its current release needs R 4.2:
+
+``` r
+remotes::install_version("S7", "0.2.1")
+```
+
 ## Use
 
 ``` r
@@ -96,17 +103,17 @@ npm, vendored under `inst/tokens/` with the release recorded in
 `VERSION` (`gla_token_version()` reads it). To move to a new release:
 
 ``` r
-source("data-raw/refresh-tokens.R")   # or: Rscript data-raw/refresh-tokens.R 10.0.1
+source("data-raw/refresh-tokens.R")   # or: Rscript data-raw/refresh-tokens.R 10.1.0
 devtools::document()
 devtools::test()
 ```
 
-It fetches the release, copies `styles/tokens.css` and `styles/tokens.scss`
-in unchanged (the package reads the CSS; the Sass is carried for the
-dashboards that take their tokens from here), rebuilds `gla_tokens` and
-`gla_brand`, the gglaplot colour lists and the site styling, and prints
-every token that was added, removed or changed. It
-stops, naming the token, if the release has lost or renamed one this
+It fetches the release, copies `styles/tokens.css` and
+`styles/tokens.scss` in unchanged (the package reads the CSS; the Sass
+is carried for the dashboards that take their tokens from here),
+rebuilds `gla_tokens` and `gla_brand`, the gglaplot colour lists and the
+site styling, and prints every token that was added, removed or changed.
+It stops, naming the token, if the release has lost or renamed one this
 package reads, so a rename upstream is a build failure here and not a
 missing colour on a chart. The test suite checks the data against the
 vendored files, so a refresh that was not regenerated fails too. Do the
@@ -167,9 +174,10 @@ first full build.
 Everything gglaplot exported is here under its old name, with the old
 arguments translated and the chart drawn in the current style, so a
 script written against it runs after changing `library(gglaplot)` to
-`library(gglaplot2)`. Each old name says once a session what it is now.
-The Migrating from gglaplot page on the site lists them side by side.
+`library(gglaplot2)`. Each old function but the plotly helpers says once
+a session what it is now. The Migrating from gglaplot page on the site
+lists them side by side.
 
 The old names stay for the whole 0.x series. The last 0.x release turns
 the once-a-session note into a warning on every call, and 1.0 removes
-them, so an old script has a release's notice to move.
+them, so an old script has a release’s notice to move.

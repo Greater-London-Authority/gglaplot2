@@ -7,18 +7,18 @@
 \usage{
 gla_check_palette(
   colours,
-  theme = c("light", "dark"),
+  theme = gla_mode(),
   surface = NULL,
   pairs = c("adjacent", "all")
 )
 
-gla_check_ramp(colours, theme = c("light", "dark"), surface = NULL)
+gla_check_ramp(colours, theme = gla_mode(), surface = NULL)
 }
 \arguments{
 \item{colours}{Hex colours, in palette order.}
 
 \item{theme}{\code{"light"} or \code{"dark"}, which sets the lightness band and the
-default surface.}
+default surface. Defaults to the mode set by \code{\link[=gla_mode]{gla_mode()}}.}
 
 \item{surface}{The surface the colours sit on. Defaults to the mode's
 \code{chart-surface} token.}
